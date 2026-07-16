@@ -147,7 +147,25 @@ Principle 9 of the project constitution.*
 
 ---
 
-## Phase 7 — Review & Release
+## Phase 7 — Documentation (P10 Compliance)
+
+*Create and populate the `docs/` folder before the release review.*
+
+- [ ] **Create `docs/AllEvents.md`** — Write MermaidJS sequence diagrams for
+  every flow in the application showing consumer → API → downstream system
+  → response paths, including error paths.
+- [ ] **Create `docs/PRD.md`** — Document business context, user personas,
+  functional and non-functional requirements, out-of-scope items.
+- [ ] **Create `docs/TDD.md`** — Document architecture overview, system
+  connections, data model / entity mappings, authentication design, error
+  strategy, deployment architecture.
+- [ ] **Create `docs/Mapping.xlsx`** — Spreadsheet with columns: Source Field,
+  Source Type, Target Field, Target Type, Transformation Rule, DWL File,
+  Notes. One row per mapped field across all transformations.
+
+---
+
+## Phase 8 — Review & Release
 
 - [ ] **Pull request — constitution compliance checklist** — All 8 principles
   verified in PR description; no checklist items unchecked.

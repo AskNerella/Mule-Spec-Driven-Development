@@ -1,0 +1,24 @@
+#%RAML 1.0 Trait
+description: Adds name and created-date range filter query parameters.
+queryParameters:
+  name:
+    type: string
+    required: false
+    description: >
+      Case-insensitive contains filter applied to the primary name field
+      of the resource. For Cases, matches against subject OR case number.
+    example: "Acme"
+  createdDateFrom:
+    type: date-only
+    required: false
+    description: >
+      Return only records created on or after this date (inclusive, start of
+      day 00:00:00 UTC). Format: YYYY-MM-DD.
+    example: "2026-01-01"
+  createdDateTo:
+    type: date-only
+    required: false
+    description: >
+      Return only records created on or before this date (inclusive, end of
+      day 23:59:59 UTC). Format: YYYY-MM-DD. Must be >= createdDateFrom when both provided.
+    example: "2026-06-30"

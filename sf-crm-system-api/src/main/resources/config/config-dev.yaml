@@ -1,0 +1,6 @@
+salesforce:
+  consumerKey: "YOUR_DEV_CONSUMER_KEY"
+  username: "your.dev@salesforce.org"
+
+api:
+  id: "REPLACE_WITH_DEV_APIM_INSTANCE_ID"

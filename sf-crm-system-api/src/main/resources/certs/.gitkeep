@@ -1,0 +1,4 @@
+# P3 compliance — TLS certificates and keystores go here.
+# Keystore files (*.jks, *.p12) must be committed if used; plaintext
+# certificates (*.pem, *.crt, *.key) MUST NOT be committed.
+# Passwords must be stored in Anypoint Secrets Manager or secure properties.

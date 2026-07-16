@@ -1,0 +1,13 @@
+#%RAML 1.0 DataType
+displayName: PaginatedOpportunities
+description: Paginated collection of Opportunity records.
+type: object
+properties:
+  data:
+    type: Opportunity[]
+    required: true
+    description: Array of Opportunity records for the current page.
+  pagination:
+    type: !include PaginationMetadata.raml
+    required: true
+    description: Pagination state for this response.

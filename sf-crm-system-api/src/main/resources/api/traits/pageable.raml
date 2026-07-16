@@ -1,0 +1,18 @@
+#%RAML 1.0 Trait
+description: Adds pagination query parameters and pagination metadata to a response.
+queryParameters:
+  page:
+    type: integer
+    required: false
+    default: 1
+    minimum: 1
+    description: Page number to retrieve (1-based). Defaults to 1.
+    example: 2
+  pageSize:
+    type: integer
+    required: false
+    default: 25
+    minimum: 1
+    maximum: 200
+    description: Number of records per page. Min 1, max 200. Defaults to 25.
+    example: 25

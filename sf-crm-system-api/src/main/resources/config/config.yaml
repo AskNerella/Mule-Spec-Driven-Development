@@ -1,0 +1,22 @@
+http:
+  port: "8081"
+
+salesforce:
+  apiVersion: "59.0"
+  responseTimeoutMs: "5000"
+
+retry:
+  maxAttempts: "3"
+  backoffMs: "1000"
+
+api:
+  id: "REPLACE_WITH_APIM_INSTANCE_ID"
+  name: "sf-crm-system-api"
+  version: "v1"
+
+pagination:
+  defaultPageSize: "25"
+  maxPageSize: "200"
+
+logging:
+  level: "INFO"

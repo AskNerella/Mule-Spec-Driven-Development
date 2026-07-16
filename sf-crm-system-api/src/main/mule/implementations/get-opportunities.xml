@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+        http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd">
+
+    <!-- GET /opportunities — filterable, sortable, paginated list -->
+    <flow name="get-opportunities-flow" doc:name="get-opportunities-flow">
+        <logger level="INFO"
+                message="#['[' ++ (vars.correlationId default '') ++ '] GET /opportunities']"
+                doc:name="sf:queryOpportunities - Log Request"/>
+        <!-- P9: correlationId auto-managed by Mule runtime — no sub-flow needed -->
+        <flow-ref name="validate-date-range-sub-flow" doc:name="Validate Date Range"/>
+        <scatter-gather doc:name="sf:queryOpportunities + sf:countOpportunities (parallel)">
+            <route>
+                <ee:transform doc:name="Build Opportunities SOQL">
+                    <ee:message>
+                        <ee:set-payload resource="dwl/build-opportunities-soql.dwl"/>
+                    </ee:message>
+                </ee:transform>
+                <salesforce:query config-ref="salesforce-config"
+                                  doc:name="sf:queryOpportunities">
+                    <salesforce:salesforce-query>#[payload]</salesforce:salesforce-query>
+                </salesforce:query>
+            </route>
+            <route>
+                <ee:transform doc:name="Build Count SOQL">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output text/plain
+var nameFilter = attributes.queryParams.name default null
+var fromDate   = attributes.queryParams.createdDateFrom default null
+var toDate     = attributes.queryParams.createdDateTo default null
+var parts = [
+  if (nameFilter != null) "Name LIKE '%" ++ nameFilter ++ "%'" else null,
+  if (fromDate != null)   "CreatedDate >= " ++ fromDate ++ "T00:00:00Z" else null,
+  if (toDate != null)     "CreatedDate <= " ++ toDate ++ "T23:59:59Z" else null
+] filter ($ != null)
+---
+"SELECT COUNT() FROM Opportunity" ++ (if (sizeOf(parts) > 0) " WHERE " ++ (parts joinBy " AND ") else "")]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+                <salesforce:query config-ref="salesforce-config"
+                                  doc:name="sf:countOpportunities">
+                    <salesforce:salesforce-query>#[payload]</salesforce:salesforce-query>
+                </salesforce:query>
+                <set-variable variableName="totalCount"
+                              value="#[payload[0].expr0 default 0]"
+                              doc:name="Set Total Count"/>
+            </route>
+        </scatter-gather>
+        <ee:transform doc:name="map-opportunity-to-response">
+            <ee:message>
+                <ee:set-payload resource="dwl/map-opportunity-to-response.dwl"/>
+            </ee:message>
+        </ee:transform>
+        <logger level="INFO"
+                message="#['[' ++ (vars.correlationId default '') ++ '] GET /opportunities 200']"
+                doc:name="Log Response 200"/>
+        <error-handler ref="global-error-handler" doc:name="Global Error Handler"/>
+    </flow>
+
+    <!-- GET /opportunities/{id} — single Opportunity by Salesforce ID -->
+    <flow name="get-opportunity-by-id-flow" doc:name="get-opportunity-by-id-flow">
+        <logger level="INFO"
+                message="#['[' ++ (vars.correlationId default '') ++ '] GET /opportunities/' ++ attributes.uriParams.id]"
+                doc:name="sf:getOpportunityById - Log Request"/>
+        <!-- P9: correlationId auto-managed by Mule runtime — no sub-flow needed -->
+        <salesforce:query config-ref="salesforce-config"
+                          doc:name="sf:getOpportunityById">
+            <salesforce:salesforce-query>#["SELECT Id, Name, StageName, Amount, CloseDate, AccountId, CreatedDate, LastModifiedDate FROM Opportunity WHERE Id = '" ++ attributes.uriParams.id ++ "'"]</salesforce:salesforce-query>
+        </salesforce:query>
+        <choice doc:name="Check if Opportunity found">
+            <when expression="#[isEmpty(payload)]" doc:name="Not Found">
+                <raise-error type="HTTP:NOT_FOUND"
+                             description="#['No Opportunity record found for identifier ' ++ attributes.uriParams.id]"
+                             doc:name="Raise Not Found"/>
+            </when>
+        </choice>
+        <ee:transform doc:name="Map Opportunity to Response">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+var record = payload[0]
+---
+{
+  id:               record.Id default "",
+  name:             record.Name default "",
+  stageName:        record.StageName default "",
+  amount:           record.Amount default null,
+  closeDate:        record.CloseDate default null,
+  accountId:        record.AccountId default null,
+  createdDate:      record.CreatedDate default null,
+  lastModifiedDate: record.LastModifiedDate default null
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <logger level="INFO"
+                message="#['[' ++ (vars.correlationId default '') ++ '] GET /opportunities/' ++ attributes.uriParams.id ++ ' 200']"
+                doc:name="Log Response 200"/>
+        <error-handler ref="global-error-handler" doc:name="Global Error Handler"/>
+    </flow>
+
+</mule>

@@ -1,0 +1,6 @@
+salesforce:
+  consumerKey: "YOUR_UAT_CONSUMER_KEY"
+  username: "your.uat@salesforce.org"
+
+api:
+  id: "REPLACE_WITH_UAT_APIM_INSTANCE_ID"

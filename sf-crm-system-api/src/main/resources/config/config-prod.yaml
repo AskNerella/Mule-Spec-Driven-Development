@@ -1,0 +1,8 @@
+salesforce:
+  consumerKey: "${secure::salesforce.consumerKey}"
+  username: "${secure::salesforce.username}"
+  privateKey: "${secure::salesforce.privateKey}"
+  responseTimeoutMs: "3000"
+
+api:
+  id: "REPLACE_WITH_APIM_INSTANCE_ID"

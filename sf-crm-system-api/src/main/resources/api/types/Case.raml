@@ -1,0 +1,52 @@
+#%RAML 1.0 DataType
+displayName: Case
+description: Salesforce Case record exposed by the CRM System API.
+type: object
+properties:
+  id:
+    type: string
+    required: true
+    description: Unique 18-character Salesforce record identifier.
+    example: "5001000000AbCdEfG01"
+  caseNumber:
+    type: string
+    required: true
+    description: System-generated human-readable case reference number.
+    example: "00001025"
+  subject:
+    type: string
+    required: false
+    description: Brief description of the issue or request.
+    example: "Cannot log into portal after password reset"
+  status:
+    type: string
+    required: true
+    description: Current case status picklist value (e.g., New, Working, Escalated, Closed).
+    example: "Working"
+  priority:
+    type: string
+    required: true
+    description: Case priority picklist value (Low, Medium, High).
+    example: "High"
+  accountId:
+    type: string
+    required: false
+    description: Salesforce ID of the associated Account record.
+    example: "0011000001AbCdEfG01"
+  contactId:
+    type: string
+    required: false
+    description: Salesforce ID of the associated Contact record.
+    example: "0031000000AbCdEfG01"
+  createdDate:
+    type: datetime
+    format: rfc3339
+    required: true
+    description: ISO 8601 UTC timestamp when the record was created in Salesforce.
+    example: 2026-07-10T07:45:00.000Z
+  lastModifiedDate:
+    type: datetime
+    format: rfc3339
+    required: true
+    description: ISO 8601 UTC timestamp of the last modification in Salesforce.
+    example: 2026-07-15T11:30:00.000Z

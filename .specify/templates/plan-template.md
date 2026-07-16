@@ -1,113 +1,131 @@
-# Implementation Plan: [FEATURE]
+# [FEATURE_NAME] — Feature Plan
 
-**Branch**: `[###-feature-name]` | **Date**: [DATE] | **Spec**: [link]
+**Date**: [DATE]
+**Author**: [AUTHOR]
+**Status**: Draft | Under Review | Approved
 
-**Input**: Feature specification from `/specs/[###-feature-name]/spec.md`
-
-**Note**: This template is filled in by the `/speckit-plan` command; its definition describes the execution workflow.
+---
 
 ## Summary
 
-[Extract from feature spec: primary requirement + technical approach from research]
+[One-paragraph description of the feature and its business value.]
 
-## Technical Context
-
-<!--
-  ACTION REQUIRED: Replace the content in this section with the technical details
-  for the project. The structure here is presented in advisory capacity to guide
-  the iteration process.
--->
-
-**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]
-
-**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]
-
-**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]
-
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]
-
-**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
-
-**Project Type**: [e.g., library/cli/web-service/mobile-app/compiler/desktop-app or NEEDS CLARIFICATION]
-
-**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]
-
-**Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]
-
-**Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
+---
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+Before proceeding, verify alignment with the project constitution
+(`.specify/memory/constitution.md` v1.0.0):
 
-[Gates determined based on constitution file]
+- [ ] **P1 — API-First**: RAML spec drafted and reviewed before implementation
+  begins; spec will be published to Anypoint Exchange.
+- [ ] **P2 — API-Led Connectivity**: Feature fits within the correct tier
+  (System / Process / Experience); cross-tier communication via HTTP only.
+- [ ] **P3 — Code Quality**: New flows follow naming conventions and the 15-processor
+  limit; `global.xml` is the sole home for connector configs.
+- [ ] **P4 — DataWeave**: Transformations > 20 lines extracted to `.dwl` files;
+  `%dw 2.0` header and explicit `output` directive present in every script.
+- [ ] **P5 — Testing**: MUnit suites planned for all new flows; 80% coverage
+  threshold maintained; BAT suite updated if an Experience/Process API is touched.
+- [ ] **P6 — Performance**: SLA targets identified; Scatter-Gather used for
+  independent calls; timeouts and streaming strategy declared where applicable.
+- [ ] **P7 — Security**: No secrets in source; secure properties or Secrets Manager
+  used; client-id enforcement via API Manager policy, not flow code.
+- [ ] **P8 — Error Handling**: Global error handler in `global.xml`; canonical error
+  schema used; correlation ID propagated; structured JSON logging enabled.
 
-## Project Structure
+---
 
-### Documentation (this feature)
+## API Design
 
-```text
-specs/[###-feature]/
-├── plan.md              # This file (/speckit-plan command output)
-├── research.md          # Phase 0 output (/speckit-plan command)
-├── data-model.md        # Phase 1 output (/speckit-plan command)
-├── quickstart.md        # Phase 1 output (/speckit-plan command)
-├── contracts/           # Phase 1 output (/speckit-plan command)
-└── tasks.md             # Phase 2 output (/speckit-tasks command - NOT created by /speckit-plan)
-```
+**API Tier**: System API | Process API | Experience API
 
-### Source Code (repository root)
-<!--
-  ACTION REQUIRED: Replace the placeholder tree below with the concrete layout
-  for this feature. Delete unused options and expand the chosen structure with
-  real paths (e.g., apps/admin, packages/something). The delivered plan must
-  not include Option labels.
--->
+**RAML Spec location**: `src/main/resources/api/[api-name].raml`
 
-```text
-# [REMOVE IF UNUSED] Option 1: Single project (DEFAULT)
-src/
-├── models/
-├── services/
-├── cli/
-└── lib/
+**New resources / methods:**
 
-tests/
-├── contract/
-├── integration/
-└── unit/
+| Resource | Method | Description | Response Codes |
+|----------|--------|-------------|----------------|
+| `/[resource]` | GET | [description] | 200, 400, 401, 404, 500 |
 
-# [REMOVE IF UNUSED] Option 2: Web application (when "frontend" + "backend" detected)
-backend/
-├── src/
-│   ├── models/
-│   ├── services/
-│   └── api/
-└── tests/
+**Traits applied**: [e.g., client-id-required, pageable, correlatable]
 
-frontend/
-├── src/
-│   ├── components/
-│   ├── pages/
-│   └── services/
-└── tests/
+**Breaking change?**: Yes / No — [justification if Yes, RAML major version bump required]
 
-# [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android" detected)
-api/
-└── [same as backend above]
+---
 
-ios/ or android/
-└── [platform-specific structure: feature modules, UI flows, platform tests]
-```
+## Architecture
 
-**Structure Decision**: [Document the selected structure and reference the real
-directories captured above]
+**Flows to create:**
 
-## Complexity Tracking
+| Flow Name | File | Responsibility |
+|-----------|------|----------------|
+| `[verb]-[resource]-flow` | `[resource]-[verb].xml` | [description] |
 
-> **Fill ONLY if Constitution Check has violations that must be justified**
+**Sub-flows / private flows:**
 
-| Violation | Why Needed | Simpler Alternative Rejected Because |
-|-----------|------------|-------------------------------------|
-| [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
-| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |
+| Sub-flow Name | Responsibility |
+|---------------|----------------|
+| `[action]-[entity]-sub-flow` | [description] |
+
+**Connector operations:**
+
+| Operation | System | Config ref in global.xml |
+|-----------|--------|--------------------------|
+| `[system]:[actionEntity]` | [system name] | `[config-name]` |
+
+**DataWeave transformations (external .dwl required):**
+
+| File | Input | Output |
+|------|-------|--------|
+| `dwl/[map-x-to-y].dwl` | [type] | [type] |
+
+---
+
+## Testing Plan
+
+**MUnit suites:**
+
+| Suite File | Flows Covered | Happy-path? | Error-paths? |
+|------------|--------------|-------------|--------------|
+| `[resource]-[verb]-test.xml` | `[flow-name]` | Yes | [list error types] |
+
+**BAT updates required**: Yes / No
+
+**Performance targets:**
+
+| Endpoint | p95 Target | Maximum |
+|----------|-----------|---------|
+| `GET /[resource]` | ≤ 500 ms | 2 000 ms |
+
+---
+
+## Security Considerations
+
+- [ ] New properties added to `config-<env>.yaml` (non-secret defaults only)
+- [ ] Secrets stored in Anypoint Secrets Manager / secure properties
+- [ ] API Manager policy applied (client-id enforcement, rate limiting)
+- [ ] TLS context verified in `global.xml`
+
+---
+
+## Risks & Mitigations
+
+| Risk | Likelihood | Impact | Mitigation |
+|------|-----------|--------|------------|
+| [risk description] | Low/Med/High | Low/Med/High | [mitigation] |
+
+---
+
+## Dependencies
+
+- [ ] RAML spec approved and published to Exchange
+- [ ] Upstream System API available in target environment
+- [ ] Anypoint API Manager instance created and `apiId` captured
+- [ ] Infrastructure (workers, CloudHub app) provisioned
+
+---
+
+## Open Questions
+
+1. [Question requiring stakeholder input]

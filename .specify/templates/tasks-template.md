@@ -1,252 +1,151 @@
----
+# [FEATURE_NAME] — Implementation Tasks
 
-description: "Task list template for feature implementation"
----
-
-# Tasks: [FEATURE NAME]
-
-**Input**: Design documents from `/specs/[###-feature-name]/`
-
-**Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
-
-**Tests**: The examples below include test tasks. Tests are OPTIONAL - only include them if explicitly requested in the feature specification.
-
-**Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
-
-## Format: `[ID] [P?] [Story] Description`
-
-- **[P]**: Can run in parallel (different files, no dependencies)
-- **[Story]**: Which user story this task belongs to (e.g., US1, US2, US3)
-- Include exact file paths in descriptions
-
-## Path Conventions
-
-- **Single project**: `src/`, `tests/` at repository root
-- **Web app**: `backend/src/`, `frontend/src/`
-- **Mobile**: `api/src/`, `ios/src/` or `android/src/`
-- Paths shown below assume single project - adjust based on plan.md structure
-
-<!--
-  ============================================================================
-  IMPORTANT: The tasks below are SAMPLE TASKS for illustration purposes only.
-
-  The /speckit-tasks command MUST replace these with actual tasks based on:
-  - User stories from spec.md (with their priorities P1, P2, P3...)
-  - Feature requirements from plan.md
-  - Entities from data-model.md
-  - Endpoints from contracts/
-
-  Tasks MUST be organized by user story so each story can be:
-  - Implemented independently
-  - Tested independently
-  - Delivered as an MVP increment
-
-  DO NOT keep these sample tasks in the generated tasks.md file.
-  ============================================================================
--->
-
-## Phase 1: Setup (Shared Infrastructure)
-
-**Purpose**: Project initialization and basic structure
-
-- [ ] T001 Create project structure per implementation plan
-- [ ] T002 Initialize [language] project with [framework] dependencies
-- [ ] T003 [P] Configure linting and formatting tools
+**Spec reference**: `.specify/specs/[spec-file].md`
+**Sprint**: [SPRINT_ID]
+**Assignee**: [ASSIGNEE]
+**Status**: Not Started | In Progress | In Review | Done
 
 ---
 
-## Phase 2: Foundational (Blocking Prerequisites)
+## Phase 0 — API Design & Specification
 
-**Purpose**: Core infrastructure that MUST be complete before ANY user story can be implemented
-
-**⚠️ CRITICAL**: No user story work can begin until this phase is complete
-
-Examples of foundational tasks (adjust based on your project):
-
-- [ ] T004 Setup database schema and migrations framework
-- [ ] T005 [P] Implement authentication/authorization framework
-- [ ] T006 [P] Setup API routing and middleware structure
-- [ ] T007 Create base models/entities that all stories depend on
-- [ ] T008 Configure error handling and logging infrastructure
-- [ ] T009 Setup environment configuration management
-
-**Checkpoint**: Foundation ready - user story implementation can now begin in parallel
+- [ ] **Draft RAML spec** — Create `src/main/resources/api/[api-name]-v[N].raml`
+  with all resources, methods, types, traits, and examples.
+- [ ] **Define error response type** — Add/verify `types/ErrorResponse.raml`
+  with fields: `code`, `message`, `correlationId`, `timestamp`.
+- [ ] **Define traits** — Create/update `traits/client-id-required.raml`,
+  `traits/correlatable.raml`, and any pagination trait.
+- [ ] **Add examples** — Populate `examples/` with at least one happy-path
+  and one error example per operation.
+- [ ] **RAML review** — Spec reviewed and approved by Architecture lead; zero
+  RAML parser warnings.
+- [ ] **Publish to Exchange** — Publish RAML spec to Anypoint Exchange before
+  implementation begins; capture asset coordinates.
 
 ---
 
-## Phase 3: User Story 1 - [Title] (Priority: P1) 🎯 MVP
+## Phase 1 — Global Configuration
 
-**Goal**: [Brief description of what this story delivers]
-
-**Independent Test**: [How to verify this story works on its own]
-
-### Tests for User Story 1 (OPTIONAL - only if tests requested) ⚠️
-
-> **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
-
-- [ ] T010 [P] [US1] Contract test for [endpoint] in tests/contract/test_[name].py
-- [ ] T011 [P] [US1] Integration test for [user journey] in tests/integration/test_[name].py
-
-### Implementation for User Story 1
-
-- [ ] T012 [P] [US1] Create [Entity1] model in src/models/[entity1].py
-- [ ] T013 [P] [US1] Create [Entity2] model in src/models/[entity2].py
-- [ ] T014 [US1] Implement [Service] in src/services/[service].py (depends on T012, T013)
-- [ ] T015 [US1] Implement [endpoint/feature] in src/[location]/[file].py
-- [ ] T016 [US1] Add validation and error handling
-- [ ] T017 [US1] Add logging for user story 1 operations
-
-**Checkpoint**: At this point, User Story 1 should be fully functional and testable independently
+- [ ] **Update `global.xml`** — Add connector config, HTTP Requester config with
+  `maxConnections`, `connectionIdleTimeout`, `responseTimeout`.
+- [ ] **Configure TLS context** — Add TLS context to `global.xml` for HTTPS
+  endpoints (protocol: TLSv1.2+).
+- [ ] **Add API Autodiscovery** — Configure `api-autodiscovery` element with
+  `apiId` referencing `${api.id}` from YAML.
+- [ ] **Update `config.yaml`** — Add new property keys with non-sensitive
+  defaults (host, port, timeout, retry settings).
+- [ ] **Update `config-<env>.yaml`** — Add environment-specific overrides;
+  production values reference `${secure::...}`.
+- [ ] **Create Secrets Manager entry** (if applicable) — Store credential in
+  Anypoint Secrets Manager; document secret name.
+- [ ] **Verify global error handler** — Confirm all required `on-error-propagate`
+  handlers exist in `global.xml` for the error types declared in the spec.
 
 ---
 
-## Phase 4: User Story 2 - [Title] (Priority: P2)
+## Phase 2 — Mule Flow Implementation
 
-**Goal**: [Brief description of what this story delivers]
-
-**Independent Test**: [How to verify this story works on its own]
-
-### Tests for User Story 2 (OPTIONAL - only if tests requested) ⚠️
-
-- [ ] T018 [P] [US2] Contract test for [endpoint] in tests/contract/test_[name].py
-- [ ] T019 [P] [US2] Integration test for [user journey] in tests/integration/test_[name].py
-
-### Implementation for User Story 2
-
-- [ ] T020 [P] [US2] Create [Entity] model in src/models/[entity].py
-- [ ] T021 [US2] Implement [Service] in src/services/[service].py
-- [ ] T022 [US2] Implement [endpoint/feature] in src/[location]/[file].py
-- [ ] T023 [US2] Integrate with User Story 1 components (if needed)
-
-**Checkpoint**: At this point, User Stories 1 AND 2 should both work independently
-
----
-
-## Phase 5: User Story 3 - [Title] (Priority: P3)
-
-**Goal**: [Brief description of what this story delivers]
-
-**Independent Test**: [How to verify this story works on its own]
-
-### Tests for User Story 3 (OPTIONAL - only if tests requested) ⚠️
-
-- [ ] T024 [P] [US3] Contract test for [endpoint] in tests/contract/test_[name].py
-- [ ] T025 [P] [US3] Integration test for [user journey] in tests/integration/test_[name].py
-
-### Implementation for User Story 3
-
-- [ ] T026 [P] [US3] Create [Entity] model in src/models/[entity].py
-- [ ] T027 [US3] Implement [Service] in src/services/[service].py
-- [ ] T028 [US3] Implement [endpoint/feature] in src/[location]/[file].py
-
-**Checkpoint**: All user stories should now be independently functional
+- [ ] **Create `[resource]-[verb].xml`** — Scaffold implementation file; add
+  APIkit-generated flow stub referencing the global error handler.
+- [ ] **Implement main flow** — Build `[verb]-[resource]-flow` per the processor
+  sequence in the spec; max 15 processors.
+- [ ] **Implement correlation ID handling** — Extract `X-Correlation-ID` from
+  headers; generate UUID v4 if absent; store as flow variable.
+- [ ] **Implement request logging** — Add INFO logger at flow entry: correlationId,
+  HTTP method, URI.
+- [ ] **Create `validate-[entity]-payload` sub-flow** — Implement business-rule
+  validation; throw `VALIDATION:INVALID_INPUT` on failure.
+- [ ] **Create connector call sub-flow** — Wrap downstream call with
+  `until-successful`; configure `maxRetries` and `millisBetweenRetries` from
+  YAML properties.
+- [ ] **Implement Scatter-Gather** (if applicable) — Replace sequential downstream
+  calls with `scatter-gather` for independent systems.
+- [ ] **Implement response logging** — Add INFO logger at flow exit: correlationId,
+  HTTP status code.
+- [ ] **Verify `doc:name`** — All processors have descriptive `doc:name`; no
+  generic defaults remain.
 
 ---
 
-[Add more user story phases as needed, following the same pattern]
+## Phase 3 — DataWeave Transformations
+
+- [ ] **Create `dwl/[map-source-to-target].dwl`** — Implement transformation per
+  spec; declare `%dw 2.0` header and explicit `output` directive.
+- [ ] **Add null-safety** — All external payload field accesses use `default`,
+  `?`, or `?:` operators.
+- [ ] **Extract reusable functions** — Define helper functions with `fun` keyword
+  in camelCase; avoid reusing inline lambdas.
+- [ ] **Mask PII in loggers** — DataWeave masking function applied to sensitive
+  fields before every `logger` processor that logs payload data.
+- [ ] **DataWeave playground verification** — Test transformation against all
+  fixture payloads in the DataWeave Playground before MUnit integration.
 
 ---
 
-## Phase N: Polish & Cross-Cutting Concerns
+## Phase 4 — MUnit Tests
 
-**Purpose**: Improvements that affect multiple user stories
-
-- [ ] TXXX [P] Documentation updates in docs/
-- [ ] TXXX Code cleanup and refactoring
-- [ ] TXXX Performance optimization across all stories
-- [ ] TXXX [P] Additional unit tests (if requested) in tests/unit/
-- [ ] TXXX Security hardening
-- [ ] TXXX Run quickstart.md validation
-
----
-
-## Dependencies & Execution Order
-
-### Phase Dependencies
-
-- **Setup (Phase 1)**: No dependencies - can start immediately
-- **Foundational (Phase 2)**: Depends on Setup completion - BLOCKS all user stories
-- **User Stories (Phase 3+)**: All depend on Foundational phase completion
-  - User stories can then proceed in parallel (if staffed)
-  - Or sequentially in priority order (P1 → P2 → P3)
-- **Polish (Final Phase)**: Depends on all desired user stories being complete
-
-### User Story Dependencies
-
-- **User Story 1 (P1)**: Can start after Foundational (Phase 2) - No dependencies on other stories
-- **User Story 2 (P2)**: Can start after Foundational (Phase 2) - May integrate with US1 but should be independently testable
-- **User Story 3 (P3)**: Can start after Foundational (Phase 2) - May integrate with US1/US2 but should be independently testable
-
-### Within Each User Story
-
-- Tests (if included) MUST be written and FAIL before implementation
-- Models before services
-- Services before endpoints
-- Core implementation before integration
-- Story complete before moving to next priority
-
-### Parallel Opportunities
-
-- All Setup tasks marked [P] can run in parallel
-- All Foundational tasks marked [P] can run in parallel (within Phase 2)
-- Once Foundational phase completes, all user stories can start in parallel (if team capacity allows)
-- All tests for a user story marked [P] can run in parallel
-- Models within a story marked [P] can run in parallel
-- Different user stories can be worked on in parallel by different team members
+- [ ] **Scaffold MUnit suite** — Create `src/test/munit/[resource]-[verb]-test.xml`
+  with `munit:config` and coverage configuration.
+- [ ] **Configure coverage thresholds** — Ensure `munit-maven-plugin` in `pom.xml`
+  requires ≥ 80% flow and ≥ 80% processor coverage.
+- [ ] **Add fixture payloads** — Place JSON/XML fixtures in
+  `src/test/munit/resources/`.
+- [ ] **Implement happy-path test** — Mock all connectors with
+  `munit-tools:mock-when`; assert response status and body using
+  `munit-tools:assert-that` with descriptive messages.
+- [ ] **Implement not-found / empty-result test** — Mock connector to return
+  empty; assert `404` ErrorResponse.
+- [ ] **Implement timeout test** — Mock HTTP requester to throw `HTTP:TIMEOUT`;
+  assert `504` ErrorResponse.
+- [ ] **Implement invalid input test** — Send payload missing required field;
+  assert `400` ErrorResponse.
+- [ ] **Run `mvn test`** — All tests pass; coverage thresholds met; no live
+  connector calls made.
 
 ---
 
-## Parallel Example: User Story 1
+## Phase 5 — Performance & Observability
 
-```bash
-# Launch all tests for User Story 1 together (if tests requested):
-Task: "Contract test for [endpoint] in tests/contract/test_[name].py"
-Task: "Integration test for [user journey] in tests/integration/test_[name].py"
-
-# Launch all models for User Story 1 together:
-Task: "Create [Entity1] model in src/models/[entity1].py"
-Task: "Create [Entity2] model in src/models/[entity2].py"
-```
-
----
-
-## Implementation Strategy
-
-### MVP First (User Story 1 Only)
-
-1. Complete Phase 1: Setup
-2. Complete Phase 2: Foundational (CRITICAL - blocks all stories)
-3. Complete Phase 3: User Story 1
-4. **STOP and VALIDATE**: Test User Story 1 independently
-5. Deploy/demo if ready
-
-### Incremental Delivery
-
-1. Complete Setup + Foundational → Foundation ready
-2. Add User Story 1 → Test independently → Deploy/Demo (MVP!)
-3. Add User Story 2 → Test independently → Deploy/Demo
-4. Add User Story 3 → Test independently → Deploy/Demo
-5. Each story adds value without breaking previous stories
-
-### Parallel Team Strategy
-
-With multiple developers:
-
-1. Team completes Setup + Foundational together
-2. Once Foundational is done:
-   - Developer A: User Story 1
-   - Developer B: User Story 2
-   - Developer C: User Story 3
-3. Stories complete and integrate independently
+- [ ] **Declare streaming strategy** (if payload > 1 000 records) — Add
+  repeatable file-store streaming to HTTP Listener.
+- [ ] **Configure `ee:cache` scope** (if applicable) — Set TTL from YAML;
+  cache key derived from stable request attributes.
+- [ ] **Add custom Anypoint Monitoring metrics** — Emit success rate, error rate,
+  and p95 per endpoint.
+- [ ] **Configure Anypoint Monitoring alerts** — Error rate > 1% warning,
+  > 5% critical on 5-minute rolling window.
+- [ ] **Expose health check endpoint** — `GET /api/v[N]/health` returns `200 OK`
+  with `{"status": "UP"}`.
+- [ ] **Run load test in UAT** — Execute agreed load profile; attach results to
+  release ticket; confirm p95 ≤ target SLA.
 
 ---
 
-## Notes
+## Phase 6 — BAT & Post-Deploy Validation
 
-- [P] tasks = different files, no dependencies
-- [Story] label maps task to specific user story for traceability
-- Each user story should be independently completable and testable
-- Verify tests fail before implementing
-- Commit after each task or logical group
-- Stop at any checkpoint to validate story independently
-- Avoid: vague tasks, same file conflicts, cross-story dependencies that break independence
+- [ ] **Update BAT suite** (if applicable) — Add happy-path test case to
+  `bat/[api-name].dwl`; credentials sourced from Secrets Manager.
+- [ ] **Deploy to UAT** — Deploy application; verify API Autodiscovery in API
+  Manager shows API as active.
+- [ ] **Run BAT suite in UAT** — All tests pass in Anypoint Monitoring Functional
+  Monitoring; schedule set to every 15 minutes.
+- [ ] **Smoke test with real consumer** — Verify Experience/Process API returns
+  expected payload via a real API call from a test consumer app.
+
+---
+
+## Phase 7 — Review & Release
+
+- [ ] **Pull request — constitution compliance checklist** — All 8 principles
+  verified in PR description; no checklist items unchecked.
+- [ ] **Code review — naming conventions** — All flow names, sub-flow names,
+  `doc:name` values, and DataWeave identifiers follow spec conventions.
+- [ ] **Code review — security** — No plaintext secrets; `config.yaml` safe to
+  commit; secure properties and Secrets Manager used correctly.
+- [ ] **Code review — error handling** — Global error handler covers all declared
+  error types; canonical `ErrorResponse` returned in all error paths.
+- [ ] **Merge approval** — Two approvals obtained (Architecture lead + QA lead).
+- [ ] **Tag release** — Git tag created following SemVer; release notes reference
+  RAML spec version and Exchange asset coordinates.
+- [ ] **Notify consumers** — Any breaking RAML changes communicated to consuming
+  teams with migration guide and transition timeline.

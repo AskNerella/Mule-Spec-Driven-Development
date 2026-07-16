@@ -1,0 +1,17 @@
+#%RAML 1.0 Trait
+description: Adds sort field and sort order query parameters.
+queryParameters:
+  sortBy:
+    type: string
+    required: false
+    default: createdDate
+    enum: [name, createdDate]
+    description: Field to sort results by. Allowed values — name, createdDate. Defaults to createdDate.
+    example: createdDate
+  sortOrder:
+    type: string
+    required: false
+    default: desc
+    enum: [asc, desc]
+    description: Sort direction. Allowed values — asc, desc. Defaults to desc.
+    example: desc

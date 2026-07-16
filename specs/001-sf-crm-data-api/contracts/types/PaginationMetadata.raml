@@ -1,0 +1,35 @@
+#%RAML 1.0 DataType
+displayName: PaginationMetadata
+description: Pagination state returned with every collection response.
+type: object
+properties:
+  totalRecords:
+    type: integer
+    required: true
+    description: Total number of records matching the applied filters.
+    example: 1250
+  pageSize:
+    type: integer
+    required: true
+    description: Number of records returned in this page.
+    example: 25
+  page:
+    type: integer
+    required: true
+    description: Current page number (1-based).
+    example: 2
+  totalPages:
+    type: integer
+    required: true
+    description: Total number of pages available.
+    example: 50
+  hasNextPage:
+    type: boolean
+    required: true
+    description: Whether a page after this one exists.
+    example: true
+  hasPreviousPage:
+    type: boolean
+    required: true
+    description: Whether a page before this one exists.
+    example: true

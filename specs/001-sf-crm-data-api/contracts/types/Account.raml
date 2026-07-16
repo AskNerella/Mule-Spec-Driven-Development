@@ -1,0 +1,52 @@
+#%RAML 1.0 DataType
+displayName: Account
+description: Salesforce Account record exposed by the CRM System API.
+type: object
+properties:
+  id:
+    type: string
+    required: true
+    description: Unique 18-character Salesforce record identifier.
+    example: "0011000001AbCdEfG01"
+  name:
+    type: string
+    required: true
+    description: Account / company name.
+    example: "Acme Corporation"
+  type:
+    type: string
+    required: false
+    description: Account type picklist value (e.g., Customer, Partner, Prospect).
+    example: "Customer"
+  industry:
+    type: string
+    required: false
+    description: Industry classification picklist value.
+    example: "Technology"
+  phone:
+    type: string
+    required: false
+    description: Primary contact phone number. PII — masked in all log output.
+    example: "415-555-0100"
+  billingCity:
+    type: string
+    required: false
+    description: City from the account's billing address.
+    example: "San Francisco"
+  billingCountry:
+    type: string
+    required: false
+    description: Country from the account's billing address.
+    example: "United States"
+  createdDate:
+    type: datetime
+    format: rfc3339
+    required: true
+    description: ISO 8601 UTC timestamp when the record was created in Salesforce.
+    example: 2024-01-15T10:30:00.000Z
+  lastModifiedDate:
+    type: datetime
+    format: rfc3339
+    required: true
+    description: ISO 8601 UTC timestamp of the last modification in Salesforce.
+    example: 2026-06-01T08:00:00.000Z

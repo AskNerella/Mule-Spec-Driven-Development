@@ -1,0 +1,42 @@
+#%RAML 1.0 Trait
+description: Enforces client ID and client secret headers for consumer authentication.
+headers:
+  client_id:
+    type: string
+    required: true
+    description: Registered consumer client ID issued by Anypoint API Manager.
+    example: a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4
+  client_secret:
+    type: string
+    required: true
+    description: Registered consumer client secret issued by Anypoint API Manager.
+    example: F1G2H3I4J5K6F1G2H3I4J5K6F1G2H3I4
+responses:
+  401:
+    description: Missing or invalid client credentials.
+    headers:
+      X-Correlation-ID:
+        type: string
+        description: Correlation identifier for tracing.
+    body:
+      application/json:
+        type: !include ../types/ErrorResponse.raml
+        example:
+          code: UNAUTHORIZED
+          message: Invalid or missing client credentials.
+          correlationId: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+          timestamp: 2026-07-16T09:30:00.000Z
+  403:
+    description: Client authenticated but lacks permission for this resource.
+    headers:
+      X-Correlation-ID:
+        type: string
+        description: Correlation identifier for tracing.
+    body:
+      application/json:
+        type: !include ../types/ErrorResponse.raml
+        example:
+          code: FORBIDDEN
+          message: The authenticated consumer does not have access to this resource.
+          correlationId: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+          timestamp: 2026-07-16T09:30:00.000Z

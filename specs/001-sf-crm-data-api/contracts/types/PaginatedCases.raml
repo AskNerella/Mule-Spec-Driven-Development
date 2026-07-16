@@ -1,0 +1,13 @@
+#%RAML 1.0 DataType
+displayName: PaginatedCases
+description: Paginated collection of Case records.
+type: object
+properties:
+  data:
+    type: Case[]
+    required: true
+    description: Array of Case records for the current page.
+  pagination:
+    type: !include PaginationMetadata.raml
+    required: true
+    description: Pagination state for this response.

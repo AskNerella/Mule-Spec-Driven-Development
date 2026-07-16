@@ -7,7 +7,20 @@
 
 ---
 
-## Phase 0 — API Design & Specification
+## Phase 0 — Tooling & Project Scaffolding (P9 Compliance)
+
+*Use MuleSoft MCP DX Server tools. Manual file creation is prohibited per
+Principle 9 of the project constitution.*
+
+- [ ] **Confirm DX Server available** — verify `mulesoft-dx` MCP server is connected and `create_mule_project` tool is accessible before starting any project generation.
+- [ ] **Scaffold Mule project** — use `create_mule_project` (not manual `write_to_file` for `pom.xml` / `mule-artifact.json`); specify project name, path, runtime version, and JDK version.
+- [ ] **Create API spec project (if applicable)** — use `create_api_spec_project` with `language`, `languageVersion`, `projectName`, and `projectPath`; do not manually create RAML/OAS directory structures.
+- [ ] **Generate flows** — use `generate_mule_flow` for each flow and sub-flow; provide `projectPath`, `projectXmlPath`, and `originalUserPrompt`; do not author Mule XML by hand.
+- [ ] **Implement API spec** (if applicable) — use `implement_api_spec` (mode: `local_scaffolding` or `exchange_api_scaffolding`) to generate APIkit flows from the RAML spec.
+
+---
+
+## Phase 1 — API Design & Specification
 
 - [ ] **Draft RAML spec** — Create `src/main/resources/api/[api-name]-v[N].raml`
   with all resources, methods, types, traits, and examples.

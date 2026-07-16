@@ -1,0 +1,47 @@
+#%RAML 1.0 DataType
+displayName: Opportunity
+description: Salesforce Opportunity record exposed by the CRM System API.
+type: object
+properties:
+  id:
+    type: string
+    required: true
+    description: Unique 18-character Salesforce record identifier.
+    example: "0061000000AbCdEfG01"
+  name:
+    type: string
+    required: true
+    description: Opportunity name.
+    example: "Acme Corp — Enterprise Renewal 2027"
+  stageName:
+    type: string
+    required: true
+    description: Current pipeline stage picklist value (e.g., Prospecting, Closed Won).
+    example: "Proposal/Price Quote"
+  amount:
+    type: number
+    required: false
+    description: Expected deal value in the org's default currency. Null if not set.
+    example: 125000.00
+  closeDate:
+    type: date-only
+    required: true
+    description: Anticipated close date in ISO 8601 date format (YYYY-MM-DD).
+    example: "2027-03-31"
+  accountId:
+    type: string
+    required: false
+    description: Salesforce ID of the parent Account record.
+    example: "0011000001AbCdEfG01"
+  createdDate:
+    type: datetime
+    format: rfc3339
+    required: true
+    description: ISO 8601 UTC timestamp when the record was created in Salesforce.
+    example: 2026-01-10T14:00:00.000Z
+  lastModifiedDate:
+    type: datetime
+    format: rfc3339
+    required: true
+    description: ISO 8601 UTC timestamp of the last modification in Salesforce.
+    example: 2026-07-01T09:15:00.000Z

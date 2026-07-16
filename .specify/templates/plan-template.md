@@ -15,7 +15,7 @@
 ## Constitution Check
 
 Before proceeding, verify alignment with the project constitution
-(`.specify/memory/constitution.md` v1.0.0):
+(`.specify/memory/constitution.md` v1.1.0):
 
 - [ ] **P1 — API-First**: RAML spec drafted and reviewed before implementation
   begins; spec will be published to Anypoint Exchange.
@@ -33,6 +33,9 @@ Before proceeding, verify alignment with the project constitution
   used; client-id enforcement via API Manager policy, not flow code.
 - [ ] **P8 — Error Handling**: Global error handler in `global.xml`; canonical error
   schema used; correlation ID propagated; structured JSON logging enabled.
+- [ ] **P9 — Tooling & Automation**: Mule project created via `create_mule_project`
+  (not manual file writes); flows generated via `generate_mule_flow`; API spec
+  scaffolded via `implement_api_spec`; token-efficient tool usage confirmed.
 
 ---
 

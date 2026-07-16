@@ -1,5 +1,37 @@
+Version change: N/A (initial adoption) → 1.0.0
+Modified principles: N/A — first ratification
+Added sections:
+  - Principle 1: API-First Design & RAML Specification Standards
+  - Principle 2: API-Led Connectivity Architecture
+  - Principle 3: Code Quality & Project Structure Standards
+  - Principle 4: DataWeave & Transformation Standards
+  - Principle 5: Testing Standards (MUnit & BAT)
+  - Principle 6: Performance & Scalability Requirements
+  - Principle 7: Security & Configuration Management
+  - Principle 8: Error Handling & Observability
+Removed sections: N/A
+Templates requiring updates:
+  ✅ .specify/templates/constitution-template.md (created)
+  ✅ .specify/templates/plan-template.md (pending — created in this run)
+  ✅ .specify/templates/spec-template.md (pending — created in this run)
+  ✅ .specify/templates/tasks-template.md (pending — created in this run)
+Follow-up TODOs:
+  - RATIFICATION_DATE set to 2026-07-15 (today); update if a prior governance date applies.
+-->
 <!--
 SYNC IMPACT REPORT
+Version change: 1.0.0 → 1.1.0 (MINOR: new principle added)
+Modified principles: N/A
+Added sections:
+  - Principle 9: Tooling & Automation Standards (MCP DX Server + token efficiency)
+Removed sections: N/A
+Templates requiring updates:
+  ✅ .specify/templates/plan-template.md (P9 checklist item added — v1.1.0)
+  ✅ .specify/templates/tasks-template.md (Phase 1 tooling task added — v1.1.0)
+  ✅ .specify/templates/spec-template.md (no mandatory section changes required)
+Follow-up TODOs:
+  - RATIFICATION_DATE preserved as 2026-07-15 (original adoption date).
+-->
 ==================
 Version change: N/A (initial adoption) → 1.0.0
 Modified principles: N/A — first ratification
@@ -24,9 +56,9 @@ Follow-up TODOs:
 
 # MuleSoft Application — Project Constitution
 
-**Version**: 1.0.0
+**Version**: 1.1.0
 **Ratification Date**: 2026-07-15
-**Last Amended**: 2026-07-15
+**Last Amended**: 2026-07-16
 **Status**: Active
 
 ---
@@ -411,6 +443,62 @@ sufficient observability signals for operational monitoring.
 consistent consumer-facing contracts, and enables SRE teams to diagnose
 incidents from log data alone. Mandatory correlation IDs make distributed
 tracing feasible across all API tiers.
+
+---
+
+### Principle 9 — Tooling & Automation Standards
+
+When building, generating, or scaffolding MuleSoft projects and integration
+artifacts, AI agents and developers MUST prefer platform-native tools over
+manual file creation.
+
+**MuleSoft MCP DX Server rules:**
+
+- When generating a new Mule application, the `create_mule_project` tool from
+  the MuleSoft MCP DX Server (`mulesoft-dx`) MUST be used; manually creating
+  `pom.xml`, `mule-artifact.json`, and source directory trees file-by-file is
+  **prohibited** when the DX Server is available and applicable.
+- When generating or modifying Mule flows, sub-flows, or XML configurations,
+  the `generate_mule_flow` tool MUST be invoked; manually authoring individual
+  processor XML elements without the DX Server is prohibited unless the tool
+  is unavailable or the change is a targeted single-line patch.
+- When creating an API spec project, `create_api_spec_project` MUST be used
+  instead of manually scaffolding RAML/OAS directory structures.
+- When implementing an API spec into a Mule project, `implement_api_spec` MUST
+  be used to generate APIkit-based flows; manual `implementation.xml` authoring
+  is prohibited.
+- When deploying to CloudHub 2.0 or Runtime Fabric, `deploy_mule_application`
+  MUST be used; manual CloudHub REST API calls are prohibited.
+- When creating or managing API instances in API Manager,
+  `create_and_manage_api_instances` MUST be used.
+- When publishing assets to Anypoint Exchange, `create_and_manage_assets` MUST
+  be used.
+- When running the application locally for testing, `run_local_mule_application`
+  MUST be used to start the runtime; manual classpath assembly is prohibited.
+- DX Server tools take precedence over equivalent manual file operations in all
+  scenarios; exceptions MUST be documented with a justification comment.
+
+**Token efficiency rules:**
+
+- AI agents MUST minimise token consumption by preferring bulk tool operations
+  over repeated single-file writes; a single `generate_mule_flow` call MUST be
+  preferred over multiple sequential `write_to_file` calls that produce the
+  same result.
+- When reading project context, agents SHOULD use targeted `read_file` and
+  `search_files` calls rather than loading entire directory trees;
+  `get_workspace_info` MUST be called at most once per session.
+- Agents MUST NOT re-read files whose content is already available in the
+  current conversation context.
+- Redundant tool calls (invoking the same tool with identical arguments within
+  the same task) are a quality violation and MUST be avoided.
+
+**Rationale**: MuleSoft MCP DX Server tools handle dependency resolution,
+boilerplate generation, runtime version management, and platform API interaction
+in a single call, replacing dozens of manual file-write operations. This
+dramatically reduces token consumption, eliminates copy-paste errors in
+scaffolding, and keeps generated artifacts consistent with the platform's latest
+conventions without requiring the agent to maintain knowledge of every
+boilerplate detail.
 
 ---
 

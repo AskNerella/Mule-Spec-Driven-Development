@@ -1,0 +1,325 @@
+#%RAML 1.0
+title: Salesforce CRM System API
+version: v1
+baseUri: https://{environment}.api.internal/{version}
+baseUriParameters:
+  environment:
+    type: string
+    enum: [dev, uat, prod]
+    description: Deployment environment.
+mediaType: application/json
+description: >
+  System API that provides governed, read-only access to Salesforce CRM data —
+  Accounts, Opportunities, and Cases. Supports filtering by name and created
+  date, sorting, and pagination. All consumers must present valid client
+  credentials managed by Anypoint API Manager. Compliant with GDPR/CCPA for
+  PII fields contained in Account records.
+
+securitySchemes:
+  client_id_enforcement:
+    type: Pass Through
+    description: >
+      Client ID and Client Secret headers enforced by Anypoint API Manager
+      client-id enforcement policy. Credentials are issued per registered
+      consumer application.
+    describedBy:
+      headers:
+        client_id:
+          type: string
+        client_secret:
+          type: string
+      responses:
+        401:
+          description: Missing or invalid credentials.
+        403:
+          description: Insufficient permissions.
+
+securedBy: [client_id_enforcement]
+
+types:
+  Account:           !include types/Account.raml
+  Opportunity:       !include types/Opportunity.raml
+  Case:              !include types/Case.raml
+  PaginationMetadata: !include types/PaginationMetadata.raml
+  PaginatedAccounts: !include types/PaginatedAccounts.raml
+  PaginatedOpportunities: !include types/PaginatedOpportunities.raml
+  PaginatedCases:    !include types/PaginatedCases.raml
+  ErrorResponse:     !include types/ErrorResponse.raml
+
+traits:
+  client-id-required: !include traits/client-id-required.raml
+  pageable:           !include traits/pageable.raml
+  filterable:         !include traits/filterable.raml
+  sortable:           !include traits/sortable.raml
+  correlatable:       !include traits/correlatable.raml
+
+/accounts:
+  description: Collection of Salesforce Account records.
+  get:
+    description: >
+      Retrieve a paginated, filterable, and sortable list of Account records.
+      Supports filtering by name (case-insensitive contains) and created date
+      range. Returns pagination metadata alongside the data array.
+    is: [client-id-required, correlatable, filterable, sortable, pageable]
+    responses:
+      200:
+        description: Successfully retrieved a page of Account records.
+        headers:
+          X-Correlation-ID:
+            type: string
+          X-RateLimit-Limit:
+            type: integer
+            description: Total requests allowed per minute for this consumer.
+          X-RateLimit-Remaining:
+            type: integer
+            description: Requests remaining in the current window.
+          X-RateLimit-Reset:
+            type: integer
+            description: Unix timestamp when the rate-limit window resets.
+        body:
+          application/json:
+            type: PaginatedAccounts
+            example:
+              data:
+                - id: "0011000001AbCdEfG01"
+                  name: "Acme Corporation"
+                  type: "Customer"
+                  industry: "Technology"
+                  phone: "415-555-0100"
+                  billingCity: "San Francisco"
+                  billingCountry: "United States"
+                  createdDate: 2024-01-15T10:30:00.000Z
+                  lastModifiedDate: 2026-06-01T08:00:00.000Z
+              pagination:
+                totalRecords: 1250
+                pageSize: 25
+                page: 1
+                totalPages: 50
+                hasNextPage: true
+                hasPreviousPage: false
+      400:
+        description: Invalid query parameter value.
+        body:
+          application/json:
+            type: ErrorResponse
+            example:
+              code: BAD_REQUEST
+              message: "sortBy must be one of: name, createdDate"
+              correlationId: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+              timestamp: 2026-07-16T09:30:00.000Z
+      500:
+        description: Internal server error or Salesforce connectivity failure.
+        body:
+          application/json:
+            type: ErrorResponse
+            example:
+              code: SALESFORCE_UNAVAILABLE
+              message: Unable to reach Salesforce. Please try again shortly.
+              correlationId: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+              timestamp: 2026-07-16T09:30:00.000Z
+
+  /{id}:
+    description: Single Salesforce Account record by ID.
+    uriParameters:
+      id:
+        type: string
+        minLength: 15
+        maxLength: 18
+        description: 15 or 18-character Salesforce Account record ID.
+        example: "001000000000001AAA"
+    get:
+      description: Retrieve the full details of a single Account record by its Salesforce ID.
+      is: [client-id-required, correlatable]
+      responses:
+        200:
+          description: Account record found and returned.
+          headers:
+            X-Correlation-ID:
+              type: string
+          body:
+            application/json:
+              type: Account
+              example:
+                id: "0011000001AbCdEfG01"
+                name: "Acme Corporation"
+                type: "Customer"
+                industry: "Technology"
+                phone: "415-555-0100"
+                billingCity: "San Francisco"
+                billingCountry: "United States"
+                createdDate: 2024-01-15T10:30:00.000Z
+                lastModifiedDate: 2026-06-01T08:00:00.000Z
+        404:
+          description: No Account record exists for the provided ID.
+          body:
+            application/json:
+              type: ErrorResponse
+              example:
+                code: NOT_FOUND
+                message: "No Account record found for identifier '0011000001AbCdEfG01'"
+                correlationId: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                timestamp: 2026-07-16T09:30:00.000Z
+
+/opportunities:
+  description: Collection of Salesforce Opportunity records.
+  get:
+    description: >
+      Retrieve a paginated, filterable, and sortable list of Opportunity records.
+    is: [client-id-required, correlatable, filterable, sortable, pageable]
+    responses:
+      200:
+        description: Successfully retrieved a page of Opportunity records.
+        headers:
+          X-Correlation-ID:
+            type: string
+          X-RateLimit-Limit:
+            type: integer
+          X-RateLimit-Remaining:
+            type: integer
+          X-RateLimit-Reset:
+            type: integer
+        body:
+          application/json:
+            type: PaginatedOpportunities
+            example:
+              data:
+                - id: "0061000000AbCdEfG01"
+                  name: "Acme Corp — Enterprise Renewal 2027"
+                  stageName: "Proposal/Price Quote"
+                  amount: 125000.00
+                  closeDate: "2027-03-31"
+                  accountId: "0011000001AbCdEfG01"
+                  createdDate: 2026-01-10T14:00:00.000Z
+                  lastModifiedDate: 2026-07-01T09:15:00.000Z
+              pagination:
+                totalRecords: 340
+                pageSize: 25
+                page: 1
+                totalPages: 14
+                hasNextPage: true
+                hasPreviousPage: false
+      400:
+        description: Invalid query parameter value.
+        body:
+          application/json:
+            type: ErrorResponse
+      500:
+        description: Internal server error or Salesforce connectivity failure.
+        body:
+          application/json:
+            type: ErrorResponse
+
+  /{id}:
+    description: Single Salesforce Opportunity record by ID.
+    uriParameters:
+      id:
+        type: string
+        minLength: 15
+        maxLength: 18
+        description: 15 or 18-character Salesforce Opportunity record ID.
+        example: "006000000000001AAA"
+    get:
+      description: Retrieve the full details of a single Opportunity record by its Salesforce ID.
+      is: [client-id-required, correlatable]
+      responses:
+        200:
+          description: Opportunity record found and returned.
+          headers:
+            X-Correlation-ID:
+              type: string
+          body:
+            application/json:
+              type: Opportunity
+        404:
+          description: No Opportunity record exists for the provided ID.
+          body:
+            application/json:
+              type: ErrorResponse
+              example:
+                code: NOT_FOUND
+                message: "No Opportunity record found for the provided identifier."
+                correlationId: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                timestamp: 2026-07-16T09:30:00.000Z
+
+/cases:
+  description: Collection of Salesforce Case records.
+  get:
+    description: >
+      Retrieve a paginated, filterable, and sortable list of Case records.
+      The name filter matches against case subject OR case number (OR logic).
+    is: [client-id-required, correlatable, filterable, sortable, pageable]
+    responses:
+      200:
+        description: Successfully retrieved a page of Case records.
+        headers:
+          X-Correlation-ID:
+            type: string
+          X-RateLimit-Limit:
+            type: integer
+          X-RateLimit-Remaining:
+            type: integer
+          X-RateLimit-Reset:
+            type: integer
+        body:
+          application/json:
+            type: PaginatedCases
+            example:
+              data:
+                - id: "5001000000AbCdEfG01"
+                  caseNumber: "00001025"
+                  subject: "Cannot log into portal after password reset"
+                  status: "Working"
+                  priority: "High"
+                  accountId: "0011000001AbCdEfG01"
+                  contactId: "0031000000AbCdEfG01"
+                  createdDate: 2026-07-10T07:45:00.000Z
+                  lastModifiedDate: 2026-07-15T11:30:00.000Z
+              pagination:
+                totalRecords: 88
+                pageSize: 25
+                page: 1
+                totalPages: 4
+                hasNextPage: true
+                hasPreviousPage: false
+      400:
+        description: Invalid query parameter value.
+        body:
+          application/json:
+            type: ErrorResponse
+      500:
+        description: Internal server error or Salesforce connectivity failure.
+        body:
+          application/json:
+            type: ErrorResponse
+
+  /{id}:
+    description: Single Salesforce Case record by ID.
+    uriParameters:
+      id:
+        type: string
+        minLength: 15
+        maxLength: 18
+        description: 15 or 18-character Salesforce Case record ID.
+        example: "500000000000001AAA"
+    get:
+      description: Retrieve the full details of a single Case record by its Salesforce ID.
+      is: [client-id-required, correlatable]
+      responses:
+        200:
+          description: Case record found and returned.
+          headers:
+            X-Correlation-ID:
+              type: string
+          body:
+            application/json:
+              type: Case
+        404:
+          description: No Case record exists for the provided ID.
+          body:
+            application/json:
+              type: ErrorResponse
+              example:
+                code: NOT_FOUND
+                message: "No Case record found for the provided identifier."
+                correlationId: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                timestamp: 2026-07-16T09:30:00.000Z

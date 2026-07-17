@@ -117,6 +117,19 @@ sequenceDiagram
 
 ---
 
+## Health Architecture (P3 v1.5.0 — file separation)
+
+```
+health-listener-flow  (sf-crm-system-api.xml)
+    ├── HTTP Listener: GET /api/v1/health
+    └── flow-ref → get-health-flow (implementations/health.xml)
+                       ├── sf:healthCheck (SELECT Id FROM Organization LIMIT 1)
+                       ├── Build HealthResponse (UP)
+                       └── on-error-continue → Build HealthResponse (DEGRADED)
+```
+
+---
+
 ## GET /api/v1/health — Health Check (Salesforce connectivity)
 
 ```mermaid

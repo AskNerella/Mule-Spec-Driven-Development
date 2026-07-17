@@ -1,82 +1,64 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns="http://www.mulesoft.org/schema/mule/core"
       xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
       xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
-      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
       xmlns:http="http://www.mulesoft.org/schema/mule/http"
-      xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce"
-      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-      xsi:schemaLocation="
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="
         http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
-        http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
         http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
         http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd
-        http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd">
-
-    <!-- APIkit Router — main entry point for all /api/* requests -->
-    <!-- P9: correlationId is auto-managed by Mule; no set-correlation-id sub-flow needed -->
-    <flow name="sf-crm-system-api-v1-main" doc:name="sf-crm-system-api-v1-main">
-        <http:listener config-ref="http-listener-config" path="/api/*" doc:name="HTTP Listener"/>
-        <apikit:router config-ref="apikit-config" doc:name="APIkit Router"/>
-        <error-handler ref="global-error-handler" doc:name="Global Error Handler"/>
-    </flow>
-
-    <!-- Health Check — P8: verifies actual Salesforce connectivity, not just runtime health -->
-    <flow name="get-health-flow" doc:name="get-health-flow">
-        <http:listener config-ref="http-listener-config" path="/api/v1/health" doc:name="HTTP Listener - Health"/>
-        <salesforce:query config-ref="salesforce-config"
-                          doc:name="sf:healthCheck — verify Salesforce connectivity">
-            <salesforce:salesforce-query>SELECT Id FROM Organization LIMIT 1</salesforce:salesforce-query>
-        </salesforce:query>
-        <ee:transform doc:name="Build Health Response">
-            <ee:message>
-                <ee:set-payload><![CDATA[%dw 2.0
-output application/json
----
-{
-  status: "UP",
-  salesforce: if (!isEmpty(payload)) "UP" else "DEGRADED",
-  timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"}
-}]]></ee:set-payload>
-            </ee:message>
-        </ee:transform>
-        <error-handler>
-            <on-error-continue type="ANY" enableNotifications="false" logException="true" doc:name="Health Check Failure">
-                <ee:transform doc:name="Build Degraded Response">
-                    <ee:message>
-                        <ee:set-payload><![CDATA[%dw 2.0
-output application/json
----
-{
-  status: "DEGRADED",
-  salesforce: "DOWN",
-  error: error.description default "Salesforce connectivity check failed",
-  timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"}
-}]]></ee:set-payload>
-                    </ee:message>
-                </ee:transform>
-            </on-error-continue>
-        </error-handler>
-    </flow>
-
-    <!-- Shared Sub-flow: Validate Date Range -->
-    <!-- P9: set-correlation-id sub-flow removed — Mule manages correlationId automatically -->
-    <sub-flow name="validate-date-range-sub-flow" doc:name="validate-date-range-sub-flow">
-        <choice doc:name="Validate createdDateFrom not after createdDateTo">
-            <when expression="#[attributes.queryParams.createdDateFrom != null and attributes.queryParams.createdDateTo != null and attributes.queryParams.createdDateFrom > attributes.queryParams.createdDateTo]"
-                  doc:name="Invalid date range">
-                <raise-error type="VALIDATION:INVALID_INPUT"
-                             description="createdDateFrom must be earlier than or equal to createdDateTo"
-                             doc:name="Raise Validation Error"/>
-            </when>
-        </choice>
-    </sub-flow>
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
 
     <!--
-      Resource flows are in dedicated implementation files (P3):
-        implementations/get-accounts.xml        -> get-accounts-flow, get-account-by-id-flow
-        implementations/get-opportunities.xml   -> get-opportunities-flow, get-opportunity-by-id-flow
-        implementations/get-cases.xml           -> get-cases-flow, get-case-by-id-flow
+      Main APIkit router entry point (P3 — constitution v1.6.0).
+      All shared sub-flows are in implementations/common-flows.xml.
+      All endpoint dispatcher flows are in implementations/*.xml.
+      Health check logic is in implementations/common-flows.xml.
+      NOTE: The APIKit Router dispatches GET /health to its generated health flow,
+      which invokes get-health-flow via <flow-ref>. No separate HTTP Listener
+      for /health is needed or permitted (P3 APIKit Router-only rule).
     -->
+    <!-- P9: correlationId auto-managed by Mule — no set-correlation-id sub-flow -->
+    <flow name="sf-crm-system-api-v1-main" doc:name="sf-crm-system-api-v1-main">
+        <http:listener config-ref="http-listener-config" path="/api/*" doc:name="HTTP Listener" />
+        <apikit:router config-ref="apikit-config" doc:name="APIkit Router" />
+        <error-handler ref="global-error-handler" doc:name="Global Error Handler" />
+    </flow>
+
+    <!-- GET /accounts -->
+    <flow name="get:\accounts:apikit-config" doc:name="get:\accounts:apikit-config">
+        <flow-ref name="get-accounts-flow" doc:name="get-accounts-flow" />
+    </flow>
+
+    <!-- GET /accounts/{id} -->
+    <flow name="get:\accounts\(id):apikit-config" doc:name="get:\accounts\(id):apikit-config">
+        <flow-ref name="get-account-by-id-flow" doc:name="get-account-by-id-flow" />
+    </flow>
+
+    <!-- GET /opportunities -->
+    <flow name="get:\opportunities:apikit-config" doc:name="get:\opportunities:apikit-config">
+        <flow-ref name="get-opportunities-flow" doc:name="get-opportunities-flow" />
+    </flow>
+
+    <!-- GET /opportunities/{id} -->
+    <flow name="get:\opportunities\(id):apikit-config" doc:name="get:\opportunities\(id):apikit-config">
+        <flow-ref name="get-opportunity-by-id-flow" doc:name="get-opportunity-by-id-flow" />
+    </flow>
+
+    <!-- GET /cases -->
+    <flow name="get:\cases:apikit-config" doc:name="get:\cases:apikit-config">
+        <flow-ref name="get-cases-flow" doc:name="get-cases-flow" />
+    </flow>
+
+    <!-- GET /cases/{id} -->
+    <flow name="get:\cases\(id):apikit-config" doc:name="get:\cases\(id):apikit-config">
+        <flow-ref name="get-case-by-id-flow" doc:name="get-case-by-id-flow" />
+    </flow>
+
+    <!-- GET /health -->
+    <flow name="get:\health:apikit-config" doc:name="get:\health:apikit-config">
+        <flow-ref name="get-health-flow" doc:name="get-health-flow" />
+    </flow>
 
 </mule>

@@ -55,6 +55,17 @@
 
 ---
 
+## Health Check Response Mapping
+
+| Response Field | Source | Type | Notes |
+|---------------|--------|------|-------|
+| `status` | Runtime evaluation — Salesforce query result | String (UP \| DEGRADED) | `"UP"` if `SELECT Id FROM Organization LIMIT 1` returns a record; `"DEGRADED"` otherwise |
+| `salesforce` | Runtime evaluation — same Salesforce query | String (UP \| DOWN) | Mirrors `status` for the Salesforce dependency |
+| `error` | `error.description` (on-error-continue) | String | Present only when `status = "DEGRADED"`; sanitised error message, no stack traces |
+| `timestamp` | `now()` | DateTime ISO 8601 | Generated at health evaluation time |
+
+---
+
 ## Query Parameter → SOQL Clause Mappings
 
 | Query Param | Object | SOQL Clause | Notes |

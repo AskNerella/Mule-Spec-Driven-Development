@@ -1,141 +1,132 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<mule xmlns="http://www.mulesoft.org/schema/mule/core"
-      xmlns:api-gateway="http://www.mulesoft.org/schema/mule/api-gateway"
-      xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
-      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
-      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
-      xmlns:http="http://www.mulesoft.org/schema/mule/http"
-      xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce"
-      xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties"
-      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-      xsi:schemaLocation="
-        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
-        http://www.mulesoft.org/schema/mule/api-gateway http://www.mulesoft.org/schema/mule/api-gateway/current/mule-api-gateway.xsd
-        http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
-        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
-        http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd
-        http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd
-        http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd">
-
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:api-gateway="http://www.mulesoft.org/schema/mule/api-gateway" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce" xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="         http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd         http://www.mulesoft.org/schema/mule/api-gateway http://www.mulesoft.org/schema/mule/api-gateway/current/mule-api-gateway.xsd         http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd         http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd         http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd         http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd         http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd">
     <!-- ===== Global Properties (P3 — required in global.xml) ===== -->
-    <global-property name="mule.env" value="dev" doc:name="Default Environment"/>
-    <global-property name="mule.encryptKey" value="1234567890123456" doc:name="Encryption Key (override at runtime via -Dmule.encryptionKey)"/>
-
+    <global-property name="mule.env" value="dev" doc:name="Default Environment" />
+    <global-property name="mule.encryptKey" value="1234567890123456" doc:name="Encryption Key (override at runtime via -Dmule.encryptionKey)" />
     <!-- ===== Property Placeholders ===== -->
-    <configuration-properties file="config/config.yaml" doc:name="Baseline Config"/>
-    <configuration-properties file="config/config-${mule.env}.yaml" doc:name="Environment Config"/>
-
+    <configuration-properties file="config/config.yaml" doc:name="Baseline Config" />
+    <configuration-properties file="config/config-${mule.env}.yaml" doc:name="Environment Config" />
     <!-- ===== Secure Properties Module ===== -->
-    <secure-properties:config name="secure-config"
-        file="config/config-${mule.env}.yaml"
-        key="${mule.encryptionKey}"
-        doc:name="Secure Properties">
-        <secure-properties:encrypt algorithm="AES" mode="CBC"/>
+    <secure-properties:config name="secure-config" file="config/config-${mule.env}.yaml" key="${mule.encryptionKey}" doc:name="Secure Properties">
+        <secure-properties:encrypt algorithm="AES" mode="CBC" />
     </secure-properties:config>
-
     <!-- ===== HTTP Listener ===== -->
     <http:listener-config name="http-listener-config" doc:name="HTTP Listener Config">
-        <http:listener-connection host="0.0.0.0" port="${http.port}"/>
+        <http:listener-connection host="0.0.0.0" port="${http.port}" />
     </http:listener-config>
-
     <!-- ===== APIkit ===== -->
-    <apikit:config name="apikit-config"
-        raml="api/sf-crm-system-api-v1.raml"
-        outboundHeadersMapName="outboundHeaders"
-        httpStatusVarName="httpStatus"
-        doc:name="APIkit Config"/>
-
+    <apikit:config name="apikit-config" api="sf-crm-system-api-v1.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
     <!-- ===== Salesforce Connector — OAuth 2.0 JWT Bearer ===== -->
     <salesforce:sfdc-config name="salesforce-config" doc:name="Salesforce Config">
-        <salesforce:jwt-connection
-            consumerKey="${salesforce.consumerKey}"
-            keyStore="${secure::salesforce.privateKey}"
-            storePassword="${secure::salesforce.storePassword}"
-            principal="${salesforce.username}"
-            tokenEndpoint="https://login.salesforce.com/services/oauth2/token"/>
+        <salesforce:jwt-connection consumerKey="${salesforce.consumerKey}" keyStore="${secure::salesforce.privateKey}" storePassword="${secure::salesforce.storePassword}" principal="${salesforce.username}" tokenEndpoint="https://login.salesforce.com/services/oauth2/token" />
     </salesforce:sfdc-config>
-
     <!-- ===== API Autodiscovery (P7: apiId MUST be empty — supplied at deploy time) ===== -->
-    <api-gateway:autodiscovery apiId="${api.id}"
-        flowRef="sf-crm-system-api-v1-main"
-        doc:name="API Autodiscovery" ignoreBasePath="true"/>
-
+    <api-gateway:autodiscovery apiId="${api.id}" flowRef="sf-crm-system-api-v1-main" doc:name="API Autodiscovery" ignoreBasePath="true" />
     <!-- ===== Global Error Handler ===== -->
     <error-handler name="global-error-handler" doc:name="Global Error Handler">
-
         <on-error-propagate type="SALESFORCE:CONNECTIVITY" enableNotifications="true" logException="true" doc:name="SF Connectivity 503">
             <ee:transform doc:name="503 ErrorResponse">
-                <ee:message><ee:set-payload><![CDATA[%dw 2.0
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
 output application/json
 ---
-{ code: "SALESFORCE_UNAVAILABLE", message: "Unable to connect to Salesforce.", correlationId: (vars.correlationId default ""), timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"} }]]></ee:set-payload></ee:message>
-                <ee:variables><ee:set-variable variableName="httpStatus">503</ee:set-variable></ee:variables>
+{ code: "SALESFORCE_UNAVAILABLE", message: "Unable to connect to Salesforce.", correlationId: (vars.correlationId default ""), timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"} }]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus">503</ee:set-variable>
+                </ee:variables>
             </ee:transform>
         </on-error-propagate>
         <on-error-propagate type="SALESFORCE:TIMEOUT" enableNotifications="true" logException="true" doc:name="SF Timeout 504">
             <ee:transform doc:name="504 ErrorResponse">
-                <ee:message><ee:set-payload><![CDATA[%dw 2.0
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
 output application/json
 ---
-{ code: "SALESFORCE_TIMEOUT", message: "Salesforce request timed out.", correlationId: (vars.correlationId default ""), timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"} }]]></ee:set-payload></ee:message>
-                <ee:variables><ee:set-variable variableName="httpStatus">504</ee:set-variable></ee:variables>
+{ code: "SALESFORCE_TIMEOUT", message: "Salesforce request timed out.", correlationId: (vars.correlationId default ""), timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"} }]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus">504</ee:set-variable>
+                </ee:variables>
             </ee:transform>
         </on-error-propagate>
         <on-error-propagate type="SALESFORCE:INVALID_SESSION" enableNotifications="true" logException="true" doc:name="SF Session 503">
             <ee:transform doc:name="503 Session ErrorResponse">
-                <ee:message><ee:set-payload><![CDATA[%dw 2.0
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
 output application/json
 ---
-{ code: "SALESFORCE_SESSION_EXPIRED", message: "Salesforce session expired.", correlationId: (vars.correlationId default ""), timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"} }]]></ee:set-payload></ee:message>
-                <ee:variables><ee:set-variable variableName="httpStatus">503</ee:set-variable></ee:variables>
+{ code: "SALESFORCE_SESSION_EXPIRED", message: "Salesforce session expired.", correlationId: (vars.correlationId default ""), timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"} }]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus">503</ee:set-variable>
+                </ee:variables>
             </ee:transform>
         </on-error-propagate>
         <on-error-propagate type="SALESFORCE:QUERY_ERROR" enableNotifications="true" logException="true" doc:name="SF Query 500">
             <ee:transform doc:name="500 Query ErrorResponse">
-                <ee:message><ee:set-payload><![CDATA[%dw 2.0
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
 output application/json
 ---
-{ code: "SALESFORCE_QUERY_ERROR", message: "An error occurred querying Salesforce.", correlationId: (vars.correlationId default ""), timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"} }]]></ee:set-payload></ee:message>
-                <ee:variables><ee:set-variable variableName="httpStatus">500</ee:set-variable></ee:variables>
+{ code: "SALESFORCE_QUERY_ERROR", message: "An error occurred querying Salesforce.", correlationId: (vars.correlationId default ""), timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"} }]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus">500</ee:set-variable>
+                </ee:variables>
             </ee:transform>
         </on-error-propagate>
         <on-error-propagate type="APIKIT:BAD_REQUEST" enableNotifications="false" logException="false" doc:name="Bad Request 400">
             <ee:transform doc:name="400 ErrorResponse">
-                <ee:message><ee:set-payload><![CDATA[%dw 2.0
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
 output application/json
 ---
-{ code: "BAD_REQUEST", message: error.description default "Bad request", correlationId: (vars.correlationId default ""), timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"} }]]></ee:set-payload></ee:message>
-                <ee:variables><ee:set-variable variableName="httpStatus">400</ee:set-variable></ee:variables>
+{ code: "BAD_REQUEST", message: error.description default "Bad request", correlationId: (vars.correlationId default ""), timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"} }]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus">400</ee:set-variable>
+                </ee:variables>
             </ee:transform>
         </on-error-propagate>
         <on-error-propagate type="VALIDATION:INVALID_INPUT" enableNotifications="false" logException="false" doc:name="Validation 422">
             <ee:transform doc:name="422 ErrorResponse">
-                <ee:message><ee:set-payload><![CDATA[%dw 2.0
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
 output application/json
 ---
-{ code: "UNPROCESSABLE_ENTITY", message: error.description default "Validation failed", correlationId: (vars.correlationId default ""), timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"} }]]></ee:set-payload></ee:message>
-                <ee:variables><ee:set-variable variableName="httpStatus">422</ee:set-variable></ee:variables>
+{ code: "UNPROCESSABLE_ENTITY", message: error.description default "Validation failed", correlationId: (vars.correlationId default ""), timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"} }]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus">422</ee:set-variable>
+                </ee:variables>
             </ee:transform>
         </on-error-propagate>
         <on-error-propagate type="HTTP:NOT_FOUND" enableNotifications="false" logException="false" doc:name="Not Found 404">
             <ee:transform doc:name="404 ErrorResponse">
-                <ee:message><ee:set-payload><![CDATA[%dw 2.0
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
 output application/json
 ---
-{ code: "NOT_FOUND", message: error.description default "Not found", correlationId: (vars.correlationId default ""), timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"} }]]></ee:set-payload></ee:message>
-                <ee:variables><ee:set-variable variableName="httpStatus">404</ee:set-variable></ee:variables>
+{ code: "NOT_FOUND", message: error.description default "Not found", correlationId: (vars.correlationId default ""), timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"} }]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                </ee:variables>
             </ee:transform>
         </on-error-propagate>
         <on-error-propagate type="ANY" enableNotifications="true" logException="true" doc:name="Internal Server Error 500">
             <ee:transform doc:name="500 ErrorResponse">
-                <ee:message><ee:set-payload><![CDATA[%dw 2.0
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
 output application/json
 ---
-{ code: "INTERNAL_SERVER_ERROR", message: "An unexpected error occurred.", correlationId: (vars.correlationId default ""), timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"} }]]></ee:set-payload></ee:message>
-                <ee:variables><ee:set-variable variableName="httpStatus">500</ee:set-variable></ee:variables>
+{ code: "INTERNAL_SERVER_ERROR", message: "An unexpected error occurred.", correlationId: (vars.correlationId default ""), timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"} }]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus">500</ee:set-variable>
+                </ee:variables>
             </ee:transform>
         </on-error-propagate>
-
     </error-handler>
-
 </mule>

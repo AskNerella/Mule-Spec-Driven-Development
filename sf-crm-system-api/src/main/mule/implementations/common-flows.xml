@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+        http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd">
+
+    <!--
+      ============================================================
+      COMMON FLOWS (P3 — constitution v1.6.0)
+      ============================================================
+      All shared/reusable sub-flows live here.
+      Individual endpoint dispatcher files (get-accounts.xml etc.)
+      reference these via <flow-ref>.
+
+      Sub-flows defined:
+        1. get-entity-collection-sub-flow  — shared scatter-gather + ee:dynamic-evaluate
+        2. get-entity-by-id-sub-flow       — shared detail SOQL + ee:dynamic-evaluate
+        3. validate-date-range-sub-flow    — cross-field date validation
+    -->
+
+    <!--
+      SUB-FLOW 1: get-entity-collection-sub-flow
+      ============================================================
+      Callers MUST set vars.entityConfig (single <ee:transform>) before flow-ref:
+        vars.entityConfig.soqlBuilderDwl — DWL file name (no path/extension): "build-accounts-soql"
+        vars.entityConfig.mapperDwl      — DWL file name for paginated response: "map-account-to-response"
+        vars.entityConfig.entityObject   — Salesforce SObject name: "Account"
+        vars.entityConfig.entityLabel    — Logging label: "accounts"
+    -->
+    <sub-flow name="get-entity-collection-sub-flow" doc:name="get-entity-collection-sub-flow">
+        <logger level="INFO"
+                message="#['[$(correlationId default &quot;&quot;)] GET /$(vars.entityConfig.entityLabel default &quot;entity&quot;)']"
+                doc:name="Log Collection Request"/>
+        <flow-ref name="validate-date-range-sub-flow" doc:name="Validate Date Range"/>
+        <scatter-gather doc:name="Data + Count queries in parallel">
+            <route>
+                <ee:dynamic-evaluate
+                    expression="#[readUrl('classpath://dwl/' ++ vars.entityConfig.soqlBuilderDwl ++ '.dwl', 'text/plain')]"
+                    doc:name="Build Data SOQL — ee:dynamic-evaluate">
+                    <ee:parameters>#[{ attributes: attributes, vars: vars ++ vars.entityConfig }]</ee:parameters>
+                </ee:dynamic-evaluate>
+                <salesforce:query config-ref="salesforce-config" doc:name="sf:queryEntity">
+                    <salesforce:salesforce-query>#[payload]</salesforce:salesforce-query>
+                </salesforce:query>
+            </route>
+            <route>
+                <ee:dynamic-evaluate
+                    expression="#[readUrl('classpath://dwl/build-entity-count-soql.dwl', 'text/plain')]"
+                    doc:name="Build Count SOQL — ee:dynamic-evaluate">
+                    <ee:parameters>#[{ attributes: attributes, vars: vars ++ vars.entityConfig }]</ee:parameters>
+                </ee:dynamic-evaluate>
+                <salesforce:query config-ref="salesforce-config" doc:name="sf:countEntity">
+                    <salesforce:salesforce-query>#[payload]</salesforce:salesforce-query>
+                </salesforce:query>
+                <set-variable variableName="totalCount"
+                              value="#[payload[0].expr0 default 0]"
+                              doc:name="Set Total Count"/>
+            </route>
+        </scatter-gather>
+        <ee:dynamic-evaluate
+            expression="#[readUrl('classpath://dwl/' ++ vars.entityConfig.mapperDwl ++ '.dwl', 'text/plain')]"
+            doc:name="Map Response — ee:dynamic-evaluate">
+            <ee:parameters>#[{ payload: payload[0], vars: vars ++ vars.entityConfig, attributes: attributes }]</ee:parameters>
+        </ee:dynamic-evaluate>
+        <logger level="INFO"
+                message="#['[$(correlationId default &quot;&quot;)] GET /$(vars.entityConfig.entityLabel default &quot;entity&quot;) 200']"
+                doc:name="Log Collection Response 200"/>
+    </sub-flow>
+
+    <!--
+      SUB-FLOW 2: get-entity-by-id-sub-flow
+      ============================================================
+      Callers MUST set vars.entityByIdConfig (single <ee:transform>) before flow-ref:
+        vars.entityByIdConfig.entityObject       — Salesforce SObject name: "Account"
+        vars.entityByIdConfig.entitySelectFields — SELECT field list: "Id, Name, Type, ..."
+        vars.entityByIdConfig.singleMapperDwl    — DWL file name for single-record mapper: "map-account-single"
+        vars.entityByIdConfig.entityLabel        — Logging label: "accounts"
+    -->
+    <sub-flow name="get-entity-by-id-sub-flow" doc:name="get-entity-by-id-sub-flow">
+        <logger level="INFO"
+                message="#['[$(correlationId default &quot;&quot;)] GET /$(vars.entityByIdConfig.entityLabel default &quot;entity&quot;)/$(attributes.uriParams.id)']"
+                doc:name="Log Detail Request"/>
+        <ee:dynamic-evaluate
+            expression="#[readUrl('classpath://dwl/build-entity-by-id-soql.dwl', 'text/plain')]"
+            doc:name="Build Detail SOQL — ee:dynamic-evaluate">
+            <ee:parameters>#[{ attributes: attributes, vars: vars ++ vars.entityByIdConfig }]</ee:parameters>
+        </ee:dynamic-evaluate>
+        <salesforce:query config-ref="salesforce-config" doc:name="sf:getEntityById">
+            <salesforce:salesforce-query>#[payload]</salesforce:salesforce-query>
+        </salesforce:query>
+        <choice doc:name="Check if record found">
+            <when expression="#[isEmpty(payload)]" doc:name="Not Found">
+                <raise-error type="HTTP:NOT_FOUND"
+                             description="#['No $(vars.entityByIdConfig.entityLabel default &quot;entity&quot;) record found for identifier $(attributes.uriParams.id)']"
+                             doc:name="Raise Not Found"/>
+            </when>
+        </choice>
+        <ee:dynamic-evaluate
+            expression="#[readUrl('classpath://dwl/' ++ vars.entityByIdConfig.singleMapperDwl ++ '.dwl', 'text/plain')]"
+            doc:name="Map Single Record — ee:dynamic-evaluate">
+            <ee:parameters>#[{ payload: payload, vars: vars ++ vars.entityByIdConfig, attributes: attributes }]</ee:parameters>
+        </ee:dynamic-evaluate>
+        <logger level="INFO"
+                message="#['[$(correlationId default &quot;&quot;)] GET /$(vars.entityByIdConfig.entityLabel default &quot;entity&quot;)/$(attributes.uriParams.id) 200']"
+                doc:name="Log Detail Response 200"/>
+    </sub-flow>
+
+    <!--
+      SUB-FLOW 3: validate-date-range-sub-flow
+      ============================================================
+      Validates createdDateFrom <= createdDateTo when both query params are present.
+      Throws VALIDATION:INVALID_INPUT on failure.
+    -->
+    <sub-flow name="validate-date-range-sub-flow" doc:name="validate-date-range-sub-flow">
+        <choice doc:name="Validate createdDateFrom not after createdDateTo">
+            <when expression="#[attributes.queryParams.createdDateFrom != null and attributes.queryParams.createdDateTo != null and attributes.queryParams.createdDateFrom > attributes.queryParams.createdDateTo]"
+                  doc:name="Invalid date range">
+                <raise-error type="VALIDATION:INVALID_INPUT"
+                             description="createdDateFrom must be earlier than or equal to createdDateTo"
+                             doc:name="Raise Validation Error"/>
+            </when>
+        </choice>
+    </sub-flow>
+
+</mule>

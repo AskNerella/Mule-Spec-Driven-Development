@@ -15,14 +15,28 @@
 ## Constitution Check
 
 Before proceeding, verify alignment with the project constitution
-(`.specify/memory/constitution.md` v1.2.0):
+(`.specify/memory/constitution.md` v1.6.0):
 
 - [ ] **P1 — API-First**: RAML spec drafted and reviewed before implementation
-  begins; spec will be published to Anypoint Exchange.
+  begins; spec will be published to Anypoint Exchange. `GET /health` endpoint
+  declared in the RAML spec with `HealthResponse` type (`status`, `error`,
+  `timestamp`); endpoint is unauthenticated.
 - [ ] **P2 — API-Led Connectivity**: Feature fits within the correct tier
   (System / Process / Experience); cross-tier communication via HTTP only.
 - [ ] **P3 — Code Quality**: New flows follow naming conventions and the 15-processor
-  limit; `global.xml` is the sole home for connector configs.
+  limit; `global.xml` is the sole home for connector configs. If two or more
+  endpoints share an identical processor sequence, `ee:dynamic-evaluate` MUST
+  be used. Multiple related config values MUST be set via a single `<ee:transform>`
+  producing one JSON variable (e.g., `vars.entityConfig`) — sequential
+  `<set-variable>` processors for related config are **PROHIBITED**. All endpoint
+  routing (including `/health`) MUST go through the APIKit Router; no additional
+  HTTP Listeners beyond the APIKit Router entry point. Health check flow is in
+  `implementations/` as a `<sub-flow>`, invoked via `<flow-ref>` from the
+  APIKit-generated health flow — no separate HTTP listener for health.
+  **ALL elements in `implementations/` MUST be `<sub-flow>`, never `<flow>`**;
+  `<sub-flow>` elements MUST NOT declare `<error-handler>` (inherited from caller).
+  **`<flow-ref>` usage MUST be minimized** — only use it for sub-flows called
+  from two or more distinct call sites; single-use logic MUST be inlined.
 - [ ] **P4 — DataWeave**: Transformations > 20 lines extracted to `.dwl` files;
   `%dw 2.0` header and explicit `output` directive present in every script.
 - [ ] **P5 — Testing**: MUnit suites planned for all new flows; 80% coverage
@@ -34,8 +48,10 @@ Before proceeding, verify alignment with the project constitution
 - [ ] **P8 — Error Handling**: Global error handler in `global.xml`; canonical error
   schema used; correlation ID propagated; structured JSON logging enabled.
 - [ ] **P9 — Tooling & Automation**: Mule project created via `create_mule_project`;
-  flows generated via `generate_mule_flow`; correlation ID NOT read manually
-  (use `#[correlationId]` directly); no `set-correlation-id` sub-flow.
+  flows generated via `generate_mule_flow`; if RAML spec was updated,
+  `implement_api_spec` called to re-scaffold BEFORE manual flow edits;
+  correlation ID NOT read manually (use `#[correlationId]`); no
+  `set-correlation-id` sub-flow.
 - [ ] **P10 — Documentation**: `docs/` folder created; `AllEvents.md` with
   MermaidJS sequence diagrams; `PRD.md`; `TDD.md`; `Mapping.xlsx` tracking
   all field mappings.

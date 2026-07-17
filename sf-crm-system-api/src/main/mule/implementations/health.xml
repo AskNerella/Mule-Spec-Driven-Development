@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+        http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd">
+
+    <!--
+      P3: Health check flow is in its own implementations file per constitution v1.5.0.
+      Referenced via <flow-ref name="get-health-flow"> from sf-crm-system-api.xml main flow.
+      P8/P1: Returns HealthResponse schema — status (UP|DEGRADED), salesforce, error, timestamp.
+    -->
+    <sub-flow name="get-health-flow" doc:name="get-health-flow">
+        <try doc:name="Try" doc:id="04b99c94-01c2-4db3-be13-a11b2ef008da" >
+			<salesforce:query config-ref="salesforce-config" doc:name="sf:healthCheck — verify Salesforce connectivity">
+            <salesforce:salesforce-query>SELECT Id FROM Organization LIMIT 1</salesforce:salesforce-query>
+        </salesforce:query>
+			<ee:transform doc:name="Build HealthResponse (UP)">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  status: if (!isEmpty(payload)) "UP" else "DEGRADED",
+  salesforce: if (!isEmpty(payload)) "UP" else "DOWN",
+  timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"}
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+			<error-handler >
+				<on-error-continue type="ANY" enableNotifications="false" logException="true" doc:name="Health Check Failure — return DEGRADED">
+                <ee:transform doc:name="Build HealthResponse (DEGRADED)">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  status: "DEGRADED",
+  salesforce: "DOWN",
+  error: error.description default "Salesforce connectivity check failed",
+  timestamp: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"}
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </on-error-continue>
+			</error-handler>
+		</try>
+    </sub-flow>
+
+</mule>

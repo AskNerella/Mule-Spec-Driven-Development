@@ -1,0 +1,38 @@
+#%RAML 1.0 DataType
+displayName: HealthResponse
+description: >
+  Operational status response for the health check endpoint.
+  Always returns HTTP 200 regardless of status value — monitoring agents
+  rely on the body to determine health, not the HTTP status code.
+type: object
+properties:
+  status:
+    type: string
+    required: true
+    enum: [UP, DEGRADED]
+    description: >
+      Overall API health status.
+      UP — all downstream dependencies are healthy.
+      DEGRADED — one or more dependencies are unreachable or erroring.
+    example: UP
+  error:
+    type: string
+    required: false
+    description: >
+      Human-readable description of the issue. Present and non-null only
+      when status is DEGRADED. Must be sanitised — no stack traces.
+    example: "Salesforce connectivity check failed: connection timed out"
+  timestamp:
+    type: datetime
+    format: rfc3339
+    required: true
+    description: ISO 8601 UTC timestamp of when the health evaluation ran.
+    example: 2026-07-17T02:30:00.000Z
+  salesforce:
+    type: string
+    required: false
+    enum: [UP, DEGRADED, DOWN]
+    description: >
+      Salesforce-specific connectivity status. SHOULD be included by
+      System APIs that connect to Salesforce.
+    example: UP

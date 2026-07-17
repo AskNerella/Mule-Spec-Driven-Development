@@ -37,14 +37,15 @@ securitySchemes:
 securedBy: [client_id_enforcement]
 
 types:
-  Account:           !include types/Account.raml
-  Opportunity:       !include types/Opportunity.raml
-  Case:              !include types/Case.raml
-  PaginationMetadata: !include types/PaginationMetadata.raml
-  PaginatedAccounts: !include types/PaginatedAccounts.raml
+  Account:               !include types/Account.raml
+  Opportunity:           !include types/Opportunity.raml
+  Case:                  !include types/Case.raml
+  PaginationMetadata:    !include types/PaginationMetadata.raml
+  PaginatedAccounts:     !include types/PaginatedAccounts.raml
   PaginatedOpportunities: !include types/PaginatedOpportunities.raml
-  PaginatedCases:    !include types/PaginatedCases.raml
-  ErrorResponse:     !include types/ErrorResponse.raml
+  PaginatedCases:        !include types/PaginatedCases.raml
+  ErrorResponse:         !include types/ErrorResponse.raml
+  HealthResponse:        !include types/HealthResponse.raml
 
 traits:
   client-id-required: !include traits/client-id-required.raml
@@ -52,6 +53,36 @@ traits:
   filterable:         !include traits/filterable.raml
   sortable:           !include traits/sortable.raml
   correlatable:       !include traits/correlatable.raml
+
+/health:
+  description: >
+    Returns the operational status of this API and its Salesforce connectivity.
+    This endpoint is unauthenticated — no client_id or client_secret required.
+    Always returns HTTP 200; use the body `status` field to determine health.
+  get:
+    description: >
+      Health check for monitoring agents. Verifies Salesforce connectivity
+      by executing a lightweight SOQL query.
+    responses:
+      200:
+        description: Health status (UP or DEGRADED).
+        headers:
+          X-Correlation-ID:
+            type: string
+            description: Correlation identifier for this request.
+        body:
+          application/json:
+            type: HealthResponse
+            examples:
+              healthy:
+                status: UP
+                timestamp: 2026-07-17T02:30:00.000Z
+                salesforce: UP
+              degraded:
+                status: DEGRADED
+                error: "Salesforce connectivity check failed: connection timed out"
+                timestamp: 2026-07-17T02:30:00.000Z
+                salesforce: DOWN
 
 /accounts:
   description: Collection of Salesforce Account records.

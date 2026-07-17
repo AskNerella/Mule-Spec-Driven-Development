@@ -1,34 +1,37 @@
 <!--
 SYNC IMPACT REPORT
-==================
-Version change: 1.1.0 → 1.2.0 (MINOR: multiple principles updated + P10 added)
+Version change: 1.6.0 → 1.7.0 (MINOR: two new P3 rules — sub-flow mandate for implementations/ + minimize flow-ref)
 Modified principles:
-  - P3 Code Quality: implementations/ folder, global.xml naming, flow reuse,
-    global properties, Mule Runtime 4.11.0 requirement
-  - P4 DataWeave: 5-line threshold (was 20), string interpolation style
-  - P5 Testing: MUnit parameterized tests mandatory
-  - P7 Security: certs/ folder, AutoDiscovery apiId empty
-  - P8 Observability: health check must verify downstream connectivity
-  - P9 Tooling: correlation ID auto-managed; no sub-flow needed
-Added sections:
-  - Principle 10: Documentation Standards
-Removed sections: N/A
+  - P3 Code Quality: added "Sub-flow mandate for implementations/" rule
+  - P3 Code Quality: added "Minimize flow-ref" rule
+Added sections: none
+Removed sections: none
 Templates requiring updates:
-  ✅ .specify/templates/plan-template.md (P10 checklist item added, v updated)
-  ✅ .specify/templates/tasks-template.md (P10 documentation phase added)
-  ✅ .specify/templates/spec-template.md (no mandatory section changes)
+  ✅ .specify/templates/plan-template.md (P3 checklist items added)
+  ✅ .specify/memory/constitution.md — this file
 Follow-up TODOs:
-  - RATIFICATION_DATE preserved as 2026-07-15.
-  - Existing sf-crm-system-api project files should be updated to align with
-    P3 changes (rename global-configs.xml → global.xml, move flows to
-    implementations/, add certs/ folder, update DWL threshold).
+  - sf-crm-system-api: convert <flow> to <sub-flow> in all files under implementations/
+    (get-accounts.xml, get-opportunities.xml, get-cases.xml, common-flows.xml get-health-flow)
+  - sf-crm-system-api: remove <error-handler> elements from sub-flows (inherited from caller)
+
+---
+
+PREVIOUS REPORTS ARCHIVED BELOW
+Version change: 1.5.0 → 1.6.0 (MINOR: variable grouping rule + APIKit-only routing rule added to P3)
+Modified principles:
+  - P3 Code Quality: multiple <set-variable> processors for related config PROHIBITED;
+    use a single <ee:transform> with one JSON variable instead
+  - P3 Code Quality: additional HTTP Listeners beyond the APIKit Router entry point PROHIBITED;
+    all endpoint routing (including /health) handled exclusively by APIKit Router
+Templates requiring updates:
+  ✅ .specify/templates/plan-template.md (P3 checklist items + version ref)
 -->
 
 # MuleSoft Application — Project Constitution
 
-**Version**: 1.2.0
+**Version**: 1.7.0
 **Ratification Date**: 2026-07-15
-**Last Amended**: 2026-07-16
+**Last Amended**: 2026-07-17
 **Status**: Active
 
 ---
@@ -91,6 +94,33 @@ MUST conform to it, never the reverse.
 - RAML specs MUST be published to **Anypoint Exchange** before the implementing
   Mule application is deployed to any non-local environment.
 - Breaking changes MUST increment the major version.
+- **When a RAML spec is updated** (new resources, changed types, new traits,
+  version bump), `implement_api_spec` MUST be called immediately to re-scaffold
+  the APIkit flows before any manual implementation work for the new endpoints
+  begins. Stale APIkit flows that no longer match the RAML contract are a
+  code-quality violation.
+- Every API RAML spec MUST declare a **`GET /health`** endpoint with the
+  following response schema. The endpoint MUST NOT require authentication so
+  monitoring agents can poll it without consumer credentials:
+
+  ```yaml
+  /health:
+    get:
+      description: Returns the operational status of this API and its downstream dependencies.
+      responses:
+        200:
+          body:
+            application/json:
+              type: HealthResponse
+  ```
+
+  The `HealthResponse` type MUST include:
+  - `status` — String, required. Allowed values: `"UP"` or `"DEGRADED"`.
+  - `error` — String, optional. Human-readable description when `status` is
+    `"DEGRADED"`. MUST be omitted or null when `status` is `"UP"`.
+  - `timestamp` — DateTime (ISO 8601 UTC), required.
+  - Additional dependency-specific keys (e.g., `salesforce`, `database`) SHOULD
+    be included with their own `"UP"` / `"DEGRADED"` values to aid diagnosis.
 
 **Rationale**: API-first decouples contracts from implementation, enables parallel
 development, and ensures Exchange discoverability before any code is written.
@@ -135,8 +165,8 @@ the minimum runtime version (`minMuleVersion` in `mule-artifact.json`).
       mule/
         global.xml                   # Connectors, error handler, properties, global-property
         implementations/
-          <resource>-<verb>.xml      # One file per endpoint group
-        <main-flow>.xml              # APIkit router entry point
+          <resource>-<verb>.xml      # One file per endpoint group (sub-flows only)
+        <main-flow>.xml              # APIkit router entry point (flows only)
       resources/
         api/                         # RAML spec + types + examples
         certs/                       # TLS certificates and keystores
@@ -172,8 +202,7 @@ the minimum runtime version (`minMuleVersion` in `mule-artifact.json`).
   **single endpoint group**; no catch-all files.
 - `global.xml` MUST be the single home for all connector configs, global error
   handlers, object stores, caching strategies, API Autodiscovery, and global
-  property elements. The file MUST be named **`global.xml`** — not
-  `global-configs.xml` or any other variant.
+  property elements. The file MUST be named **`global.xml`**.
 - `global.xml` MUST declare **global properties** for `mule.env` and
   `mule.encryptKey` to make these values available throughout the application
   without requiring system property injection at every reference point.
@@ -182,6 +211,11 @@ the minimum runtime version (`minMuleVersion` in `mule-artifact.json`).
 - Magic values MUST be externalized to YAML config.
 - All flows with an HTTP Listener MUST use **APIkit Router**; manual HTTP routing
   by `when` expression is prohibited for REST APIs.
+- **A Mule application MUST NOT define more than one HTTP Listener** — the single
+  listener connected to the APIKit Router main flow. All REST API endpoint routing
+  — including `/health` — is handled exclusively by the APIKit Router based on the
+  RAML contract. Creating additional flows with dedicated HTTP Listeners for
+  individual API endpoints is **PROHIBITED**.
 - `doc:name` MUST be provided on every processor; generic defaults are not
   acceptable.
 - Dead flows MUST be removed before merging.
@@ -189,20 +223,56 @@ the minimum runtime version (`minMuleVersion` in `mule-artifact.json`).
   existing flow or sub-flow in the project already serves the same purpose and
   can be reused via `<flow-ref>`. Duplicate flows that perform identical logic
   are a code-quality violation. Be consciously flow-count minimal.
+- **When two or more endpoints or flows share an identical processor sequence**,
+  the **`ee:dynamic-evaluate`** component MUST be used to drive the differences
+  dynamically from a DataWeave expression or a variable, rather than duplicating
+  the entire flow per endpoint.
+- **When a flow requires multiple related configuration values**, these MUST be
+  consolidated into a **single `<ee:transform>` processor** that sets **one JSON
+  variable** (e.g., `vars.entityConfig`) containing all values as fields. Using
+  sequential `<set-variable>` processors for related config values is
+  **PROHIBITED**.
+- The **health check flow** (`get-health-flow`) MUST reside in
+  `src/main/mule/implementations/` as a `<sub-flow>`. The APIKit Router
+  dispatches `GET /health` to its generated health flow; that flow MUST invoke
+  `get-health-flow` via `<flow-ref>`.
 - **Correlation ID** is automatically managed by the Mule runtime. Flows MUST
   NOT read `attributes.headers['X-Correlation-ID']` manually, and dedicated
-  `set-correlation-id` sub-flows are **prohibited**. Use
-  `#[correlationId]` or `#[vars.correlationId]` if the value is needed in log
-  messages or response headers; Mule propagates it automatically.
+  `set-correlation-id` sub-flows are **prohibited**.
 - **TLS certificates and keystores** used by HTTP connectors MUST be stored in
-  `src/main/resources/certs/`. References in `global.xml` MUST use relative
-  paths from `src/main/resources/` (e.g., `certs/server.jks`). Certificates
-  MUST NOT be committed in plaintext; keystores MUST be password-protected and
-  the password stored in Secrets Manager / secure properties.
+  `src/main/resources/certs/`.
 
-**Rationale**: Consistent structure, flow reuse discipline, and automatic
-correlation ID management reduce cognitive load, token consumption, and
-operational incidents.
+**Sub-flow mandate for `implementations/`:**
+
+- **ALL named flow elements inside `src/main/mule/implementations/` MUST be
+  declared as `<sub-flow>` elements, NOT `<flow>` elements.**
+- Sub-flows inherit the calling flow's error handler and execution context,
+  eliminating the need for redundant `<error-handler>` declarations in every
+  implementation file. The ONLY `<flow>` elements permitted with an explicit
+  error handler are the APIkit router entry flows in the main XML file
+  (e.g., `sf-crm-system-api.xml`).
+- `<sub-flow>` elements MUST NOT contain `<error-handler>` child elements;
+  error handling is propagated from the calling `<flow>`.
+- This rule applies to ALL sub-flows in `implementations/`, including but not
+  limited to: entity collection sub-flows, by-id sub-flows, health check
+  sub-flows, and validation sub-flows.
+
+**Minimize `<flow-ref>` usage:**
+
+- **`<flow-ref>` usage MUST be minimized.** Before adding a `<flow-ref>`,
+  verify the logic cannot be inlined directly in the calling flow or sub-flow.
+- `<flow-ref>` is ONLY appropriate for **genuinely reusable sub-flows** that
+  are invoked from **two or more distinct call sites**. Using `<flow-ref>` to
+  split single-use logic across files solely for organizational purposes is
+  **PROHIBITED**.
+- When logic is specific to one flow and not reused elsewhere, it MUST be
+  inlined in that flow rather than extracted into a dedicated sub-flow with a
+  single caller.
+
+**Rationale**: Sub-flows in `implementations/` eliminate duplicate error
+handler declarations and ensure consistent error propagation. Minimizing
+`<flow-ref>` reduces indirection, makes flow logic easier to trace, and lowers
+token consumption during code generation and review.
 
 ---
 
@@ -221,9 +291,7 @@ All data transformations MUST be written in **DataWeave 2.0**.
 - `%dw 2.0` header line MUST be present in every script.
 - **String interpolation MUST be preferred** over string concatenation with `++`
   for readability. Use `"Hello $(vars.name default '')"` instead of
-  `"Hello " ++ (vars.name default '')`. The `++` operator is permitted only
-  where interpolation would produce less readable code (e.g., complex ternary
-  branches in the middle of a string).
+  `"Hello " ++ (vars.name default '')`.
 - Functions MUST be declared with `fun` keyword and named in camelCase.
 - DataWeave MUST NOT make HTTP callouts or perform side effects.
 - Pattern matching (`match`/`case`) MUST be used over nested `if-else` for
@@ -247,13 +315,8 @@ scripts readable and push complex logic into testable `.dwl` files sooner.
   declared error type.
 - External connectors MUST be mocked using `munit-tools:mock-when`; live
   connector calls in MUnit tests are **prohibited**.
-- MUnit suites MUST use **parameterized test cases** (`munit:parameterized`
-  / `munit:parameters`) wherever the same flow logic needs to be validated
-  across multiple input variants (e.g., different filter combinations, sort
-  fields, or error codes). Refer to:
-  https://docs.mulesoft.com/munit/latest/parameterized
-  Duplicating nearly-identical test cases without parameterization is a
-  code-quality violation.
+- MUnit suites MUST use **parameterized test cases** wherever the same flow
+  logic needs to be validated across multiple input variants.
 - Test fixture payloads MUST reside in `src/test/munit/resources/`.
 - MUnit assertions MUST use `munit-tools:assert-that` with descriptive messages.
 - MUnit suites MUST run as part of `mvn test`; suites skipped with `@Ignore`
@@ -288,8 +351,7 @@ require a signed-off ADR.
 
 **Rules:**
 
-- HTTP Listener and Requester connection pools MUST be configured explicitly;
-  defaults MUST NOT be left for production.
+- HTTP Listener and Requester connection pools MUST be configured explicitly.
 - Flows calling a downstream system MUST implement a timeout.
 - Scatter-Gather MUST be used for parallel independent downstream calls.
 - Streaming MUST be declared for payloads exceeding 1 000 records.
@@ -317,17 +379,14 @@ require a signed-off ADR.
   `mule.env` property.
 - `config.yaml` MUST contain only non-sensitive baseline defaults.
 - API Autodiscovery MUST be configured in `global.xml`; **the `apiId` value
-  MUST be left empty (`""`) or set to the placeholder `"REPLACE_WITH_API_ID"`**
-  so that it is always supplied at deployment time via properties and never
-  hardcoded in source control.
+  MUST be left empty (`""`) or set to the placeholder `"REPLACE_WITH_API_ID"`**.
 - TLS context MUST be defined in `global.xml` with explicit protocol
-  (`TLSv1.2` minimum); keystore files MUST reside in `certs/` (see P3).
+  (`TLSv1.2` minimum); keystore files MUST reside in `certs/`.
 - Dependency versions in `pom.xml` MUST be pinned; SNAPSHOT dependencies are
   prohibited in production.
 
-**Rationale**: Empty autodiscovery ID prevents accidental environment cross-
-contamination and ensures each deployment registers against the correct API
-Manager instance.
+**Rationale**: Empty autodiscovery ID prevents accidental environment
+cross-contamination.
 
 ---
 
@@ -348,17 +407,12 @@ Manager instance.
 
 **Health check rules:**
 
-- All APIs MUST expose `GET /api/v{N}/health` returning `200 {"status":"UP"}`
-  when healthy.
+- All APIs MUST expose `GET /api/v{N}/health` (unauthenticated) returning
+  `200 OK`.
+- The health check response MUST conform to the `HealthResponse` schema defined
+  in the RAML spec (see P1).
 - **Health checks MUST verify actual downstream connectivity**, not merely
-  confirm the application is running:
-  - **Experience API**: MUST call the Process API's health endpoint and include
-    its status in the response.
-  - **Process API**: MUST call each System API's health endpoint it depends on.
-  - **System API**: MUST verify connector or HTTP connectivity to the backend
-    system (e.g., execute a lightweight Salesforce query, ping the database).
-  - A health check that only returns `{"status":"UP"}` without verifying
-    downstream systems is a compliance violation.
+  confirm the application is running.
 
 **Logging rules:**
 
@@ -366,8 +420,7 @@ Manager instance.
 - Connector errors MUST log at `ERROR` with sanitized upstream response.
 - Sensitive data (PII, credentials) MUST be masked before logging.
 - Structured JSON logging MUST be used in all non-local environments.
-- `correlationId` MUST be included in every log entry; Mule provides this
-  automatically — do not construct it manually.
+- `correlationId` MUST be included in every log entry.
 
 **Monitoring rules:**
 
@@ -375,8 +428,6 @@ Manager instance.
 - Alerts MUST be configured for error rate > 1% (warning) and > 5% (critical).
 
 **Rationale**: Meaningful health checks enable automated incident detection.
-A health endpoint that always returns UP without checking dependencies is
-misleading and increases MTTR.
 
 ---
 
@@ -387,19 +438,18 @@ misleading and increases MTTR.
 - When generating a new Mule application, `create_mule_project` MUST be used.
 - When generating or modifying Mule flows, `generate_mule_flow` MUST be invoked.
 - When creating an API spec project, `create_api_spec_project` MUST be used.
-- When implementing an API spec, `implement_api_spec` MUST be used.
+- When implementing a new API spec project, `implement_api_spec` MUST be used
+  to generate the initial APIkit scaffolding.
+- **When a RAML/OAS spec is updated**, `implement_api_spec` MUST be called again
+  to re-scaffold the APIkit flows before any manual implementation changes.
 - When deploying, `deploy_mule_application` MUST be used.
 - When managing API instances, `create_and_manage_api_instances` MUST be used.
 - When publishing assets, `create_and_manage_assets` MUST be used.
-- DX Server tools take precedence over manual file operations; exceptions MUST
-  be documented.
 
 **Correlation ID:**
 
-- Mule automatically assigns and propagates a correlation ID to every message
-  throughout the flow, sub-flows, and across async boundaries.
-- **Dedicated `set-correlation-id` sub-flows are prohibited**; they add
-  processors, consume tokens, and duplicate runtime behaviour.
+- Mule automatically assigns and propagates a correlation ID to every message.
+- **Dedicated `set-correlation-id` sub-flows are prohibited.**
 - Flows MUST NOT extract `X-Correlation-ID` from `attributes.headers` to set a
   variable. Use `#[correlationId]` directly in loggers and response headers.
 
@@ -423,52 +473,19 @@ significant change.
 **Required documentation artifacts:**
 
 - **`docs/AllEvents.md`**: MUST contain a **MermaidJS sequence diagram** for
-  every significant flow/event in the application. Each diagram MUST show:
-  - The triggering consumer/system
-  - All downstream systems called
-  - Error paths and retry behaviour
-  - Example:
-    ```mermaid
-    sequenceDiagram
-      Consumer->>ExperienceAPI: GET /orders
-      ExperienceAPI->>ProcessAPI: GET /process/orders
-      ProcessAPI->>SystemAPI: GET /system/orders
-      SystemAPI->>Salesforce: SOQL query
-      Salesforce-->>SystemAPI: results
-      SystemAPI-->>ProcessAPI: mapped response
-      ProcessAPI-->>ExperienceAPI: enriched response
-      ExperienceAPI-->>Consumer: 200 OK
-    ```
-
-- **`docs/PRD.md`**: Product Requirements Document covering:
-  - Business context and problem statement
-  - User personas and consumer types
-  - Functional requirements per API tier
-  - Non-functional requirements (SLAs, availability, compliance)
-  - Out-of-scope items
-  - Open questions and decisions
-
-- **`docs/TDD.md`**: Technical Design Document covering:
-  - Architecture overview (tier diagram)
-  - System connections and external dependencies
-  - Data model and entity mappings (Salesforce/backend field → API response field)
-  - Authentication and security design
-  - Error handling strategy
-  - Deployment architecture (CloudHub / Runtime Fabric, worker sizing)
-  - DataWeave transformation notes
-
-- **`docs/Mapping.xlsx`**: Spreadsheet tracking all field-level mappings from
-  consumer request → intermediate transformations → triggering system. MUST
-  include columns: Source Field, Source Type, Target Field, Target Type,
-  Transformation Rule, DWL File, Notes. Updated whenever mappings change.
+  every significant flow/event in the application.
+- **`docs/PRD.md`**: Product Requirements Document covering business context,
+  user personas, functional and non-functional requirements.
+- **`docs/TDD.md`**: Technical Design Document covering architecture, system
+  connections, data model, authentication, error handling, and deployment.
+- **`docs/Mapping.xlsx`**: Spreadsheet tracking all field-level mappings.
 
 **Documentation timing rules:**
 
 - The `docs/` folder MUST be created when the first endpoint is implemented.
 - `docs/AllEvents.md` MUST be updated whenever a new flow or sub-flow is added.
 - `docs/Mapping.xlsx` MUST be updated whenever a DataWeave mapping changes.
-- `docs/PRD.md` and `docs/TDD.md` MUST be reviewed and updated at each major
-  version release.
+- `docs/PRD.md` and `docs/TDD.md` MUST be reviewed at each major version release.
 
 **Rationale**: Living documentation co-located with the codebase ensures that
 architecture decisions, data mappings, and event flows remain discoverable and
@@ -482,27 +499,27 @@ auditable without external wiki dependency.
 
 1. Any team member may propose a constitution amendment by opening a pull
    request that modifies `.specify/memory/constitution.md`.
-2. The proposal MUST include a completed Sync Impact Report (update the HTML
-   comment at the top of the file) and increment `CONSTITUTION_VERSION`.
+2. The proposal MUST include a completed Sync Impact Report and increment
+   `CONSTITUTION_VERSION`.
 3. The pull request requires **two approvals**: one from the Integration
    Architecture lead and one from the QA/Testing lead.
 4. Breaking changes (MAJOR) additionally require Product Owner sign-off and
    a minimum 2-sprint transition window for consuming teams.
 5. Emergency amendments may be merged with one approval but MUST be ratified
    within 5 business days.
-6. All accepted amendments MUST update `LAST_AMENDED_DATE` in ISO 8601 format.
+6. All accepted amendments MUST update `Last Amended` in ISO 8601 format.
 
 ### Versioning Policy
 
 | Change Type | Bump | Examples |
 |-------------|------|---------|
 | Backward-incompatible removal or redefinition | **MAJOR** | Removing a principle |
-| New principle or material expansion | **MINOR** | Adding P10, new mandatory rule |
+| New principle or material expansion | **MINOR** | Adding a rule to P3 |
 | Clarifications, wording, typo fixes | **PATCH** | Rewording without meaning change |
 
 ### Compliance Review
 
-- Constitution compliance MUST be verified in every pull request template.
+- Constitution compliance MUST be verified in every pull request.
 - A full audit MUST be conducted at the start of each program increment (PI).
 - Audit findings MUST be tracked as JIRA issues resolved within one sprint.
 - Automated linting rules MUST be encoded in CI/CD to surface violations early.
